@@ -87,8 +87,8 @@ class Colorlight(CommonLogger, EventManager):
 
     @handle_exception
     def init(self):
-        self.dv.connect()
         self.dv.receive.listen(self.parse_response)
+        self.dv.connect()
 
     # 5.2.3.9 Preset Switching (128 Presets or More) - X100 Pro 2U/4U/7U/11U 지원 확인됨
     @handle_exception
@@ -104,8 +104,9 @@ class Colorlight(CommonLogger, EventManager):
     # 5.2.3.4 Setting Input Video Source, byte layout (0-idx):
     # [0-3]header [4-15]zero(sender=0) [16]screen_group(0) [17]layer(0=main,1=PIP1,...)
     # [18-19]slot(LE, 0x0010+slot_no-1) [20]board_type [21]zero [22]input_type [23]src_no-1
+    # 기본값: board_type 0x25(HDMI2.0_A 보드), input_type 0x20(HDMI2.0) - X100 Pro 실장비 확인됨
     @handle_exception
-    def set_input(self, layer_no, slot_no, board_type, input_type, src_no):
+    def set_input(self, layer_no, slot_no, board_type=0x25, input_type=0x20, src_no=1):
         command = bytearray([0x20, 0x10, 0x00, 0x18] + [0x00] * 12)
         command += bytearray([0x00, layer_no - 1])  # group_no == 0
         command += bytearray([0x10 + slot_no - 1, 0x00])

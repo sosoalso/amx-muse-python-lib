@@ -1,4 +1,4 @@
-# 마지막 수정일 : 20260928
+# 마지막 수정일 : 20261004
 """자동 재연결을 지원하는 TCP 클라이언트.
 
 프로젝터, 스위처, 카메라 등 TCP 로 제어하는 AV 장비에 접속할 때 사용한다.
@@ -270,10 +270,10 @@ class TcpClient(CommonLogger, EventManager):
         return error.errno in (9, 10038) or getattr(error, "winerror", None) == 10038
 
     def _send_once(self, msg: bytes | bytearray):
-        """1회성 전송: 새로 연결해서 보내고, 잠깐(timeout_send_once) 응답을 기다린 뒤 닫는다.
+        """1회성 전송: 새로 연결해서 보내고, 서버가 닫거나 timeout_send_once 동안 수신이 없을 때까지 받은 뒤 닫는다.
 
         connect() 를 쓰지 않는 간단한 단발 제어(예: 전원 명령 한 번)용.
-        응답이 오면 동일하게 "received" 이벤트로 전달된다.
+        응답이 여러 조각으로 나뉘어 와도 조각마다 동일하게 "received" 이벤트로 전달된다.
         """
         try:
             sock = socket.create_connection((self.ip, self.port), timeout=self.timeout_send_once)
@@ -281,14 +281,15 @@ class TcpClient(CommonLogger, EventManager):
             self.log_debug(f"_send_once() : sending {msg=}")
             try:
                 sock.settimeout(self.timeout_send_once)
-                data = sock.recv(self.buffer_size)
-                if data:
+                while True:
+                    data = sock.recv(self.buffer_size)
+                    if not data:
+                        self.log_debug("_send_once() : connection closed by server")
+                        break
                     self.log_debug(f"_send_once() : received {data=}")
                     self._emit_received(data, address=(self.ip, self.port))
-                else:
-                    self.log_debug("_send_once() : connection closed by server, no response received")
             except socket.timeout:
-                self.log_debug(f"_send_once() : no response received within {self.timeout_send_once} seconds")
+                self.log_debug(f"_send_once() : no more response within {self.timeout_send_once} seconds")
             finally:
                 self._close_socket(sock)
                 self.log_debug("_send_once() : connection closed")

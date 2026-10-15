@@ -1,80 +1,84 @@
-# 마지막 수정일 : 20260713
 import re
 
 from lib.event_manager import EventManager
-from lib.network_manager import DEFAULT_TCP_CLIENT_RECONNECT_TIME, TcpClient
+from lib.network_manager import TcpClient
 from lib.scheduler import Scheduler
-from lib.utility import CommonLogger, handle_exception
+from lib.utility import CommonLogger
 
 
-class ScUiMixer(CommonLogger, EventManager):
+# "MEDIA_PLAY\n"
+# "MEDIA_STOP\n"
+# "MEDIA_PAUSE\n"
+# "MEDIA_PREV\n
+# "MEDIA_NEXT\n"
+# "MEDIA_SWITCH_TRACK^~all~^/{filename}\n"
+# `SETD^p.0.mix^${speakerVolume}\n`
+# "SETD^a.0.mute^0\n" // aux
+# msg.payload = "LOADSNAPSHOT^Default^Demo\n\n"
+# ---------------------------------------------------------------------------- #
+class SCUiMixer(CommonLogger, EventManager):
     DEFAULT_PORT = 80
 
-    def __init__(self, ip, port=DEFAULT_PORT, reconnect_time=DEFAULT_TCP_CLIENT_RECONNECT_TIME):
+    def __init__(self, ip):
         super().__init__()
-        self.dv = TcpClient(ip, port, reconnect_time=reconnect_time)
-        self.name = f"{__class__.__name__.lower()}_{self.dv.name if self.dv.name else ''}"
+        self.ip = ip
+        self.dv = TcpClient(ip, self.DEFAULT_PORT)
         self.state = {}
         self.media_status = "STOP"
         self.media_file_name = ""
-        self.scheduler = Scheduler()
+        self.heartbeat: Scheduler | None = None
+        self.init()
 
-    @handle_exception
     def init(self):
-        self.dv.online(lambda *args, **kwargs: self.scheduler.set_timeout(1.0, lambda: self.send("GET /raw HTTP1.1\r\n")))
-        self.dv.online(lambda *args, **kwargs: self.scheduler.set_interval(10.0, self.ping))
-        self.dv.offline(lambda *args, **kwargs: self.scheduler.shutdown())
+        def delayed_init():
+            sch = Scheduler()
+            sch.set_timeout(1.0, lambda: self.send("GET /raw HTTP1.1\r\n"))
+
         self.dv.receive.listen(self.parse_response)
         self.dv.connect()
+        self.dv.online(delayed_init)
+        self.heartbeat = Scheduler(name=f"SCUiMxer-{self.ip}-Heartbeat")
+        self.heartbeat.set_interval(10.0, self.ping)
 
-    @handle_exception
     def send(self, msg: str):
         self.dv.send(f"{msg}\r\n".encode())
 
-    @handle_exception
-    def send_params(self, address: str, v: int | float | str):
-        self.send(f"SETD^{address}^{v}")
-
-    @handle_exception
     def ping(self):
         if self.dv.is_connected():
             self.send("ALIVE")
 
-    @handle_exception
+    def send_params(self, address: str, v: int | float | str):
+        self.send(f"SETD^{address}^{v}")
+
     def media_play(self):
         self.send("MEDIA_PLAY")
         self.media_status = "PLAY"
 
-    @handle_exception
     def media_stop(self):
         self.send("MEDIA_STOP")
         self.media_status = "STOP"
 
-    @handle_exception
     def media_pause(self):
         self.send("MEDIA_PAUSE")
         self.media_status = "PAUSE"
 
-    @handle_exception
     def media_prev(self):
         self.send("MEDIA_PREV")
 
-    @handle_exception
     def media_next(self):
         self.send("MEDIA_NEXT")
 
-    @handle_exception
     def media_switch_track(self, filename: str):
         self.send(f"MEDIA_SWITCH_TRACK^~all~^{filename}")
         self.media_file_name = filename
 
+    # ---------------------------------------------------------------------------- #
     # i.0
     # a.0
     # p.0
     # m 마스터
     # SETD^i.0.mix^1.0 // 0~100 /100 float
     # SETD^i.0.mute^1
-    @handle_exception
     def set_mute(self, address, v: int):
         if v not in (0, 1):
             return
@@ -82,88 +86,68 @@ class ScUiMixer(CommonLogger, EventManager):
         self.send_params(address + ".mute", v)
         self.emit(f"{address}.mute", value=v)
 
-    @handle_exception
     def toggle_mute(self, address):
         current = self.state.get(address + ".mute", 0)
         new_value = 0 if current == 1 else 1
         self.set_mute(address, new_value)
 
-    @handle_exception
     def set_volume(self, address, v: int):
         if v < 0 or v > 100:
             return
         f = float(v) / 100.0
-        self.log_debug(f"set_volume() {address=} {v=} {f=}")
+        self.log_debug(f"set_volume {address=} {v=} {f=}")
         self.state[address + ".mix"] = v
         self.send_params(address + ".mix", f)
         self.emit(f"{address}.mix", value=v)
 
-    @handle_exception
     def set_input_mute(self, idx: int, v: int):
         self.set_mute(f"i.{idx}", v)
 
-    @handle_exception
     def toggle_input_mute(self, idx: int):
         self.toggle_mute(f"i.{idx}")
 
-    @handle_exception
     def set_aux_mute(self, idx: int, v: int):
         self.set_mute(f"a.{idx}", v)
 
-    @handle_exception
     def toggle_aux_mute(self, idx: int):
         self.toggle_mute(f"a.{idx}")
 
-    @handle_exception
     def set_master_mute(self, v: int):
         self.set_mute("m", v)
 
-    @handle_exception
     def toggle_master_mute(self):
         self.toggle_mute("m")
 
-    @handle_exception
     def set_input_volume(self, idx: int, v: int):
         self.set_volume(f"i.{idx}", v)
 
-    @handle_exception
     def set_aux_volume(self, idx: int, v: int):
         self.set_volume(f"a.{idx}", v)
 
-    @handle_exception
     def set_master_volume(self, v: int):
         self.set_volume("m", v)
 
-    @handle_exception
     def get_input_mute(self, idx: int) -> int:
         return int(self.state.get(f"i.{idx}.mute", -1))
 
-    @handle_exception
     def get_aux_mute(self, idx: int) -> int:
         return int(self.state.get(f"a.{idx}.mute", -1))
 
-    @handle_exception
     def get_master_mute(self) -> int:
         return int(self.state.get("m.mute", -1))
 
-    @handle_exception
     def get_input_volume(self, idx: int) -> int:
-        # context.log.debug(f"get_input_volume {idx=} {self.state.get(f'i.{idx}.mix')=}")
         return int(self.state.get(f"i.{idx}.mix", -1))
 
-    @handle_exception
     def get_aux_volume(self, idx: int) -> int:
         return int(self.state.get(f"a.{idx}.mix", -1))
 
-    @handle_exception
     def get_master_volume(self) -> int:
         return int(self.state.get("m.mix", -1))
 
-    @handle_exception
     def parse_response(self, evt):
-        data_text = evt.arguments.get("data", b"").decode()
+        data_text = evt.arguments["data"].decode()
 
-        @handle_exception
         def iter_lines(text: str):
             line = []
             for ch in text:
@@ -183,13 +167,14 @@ class ScUiMixer(CommonLogger, EventManager):
                 address = match.group(1)
                 value = match.group(2)
                 if address.startswith("RTA^") or address.startswith("VU2^"):
+                    # todo : RTA 및 VU2 데이터 시각화?
                     continue
+                # 일단 마스터, 입력, AUX 채널만 처리하도록 함
                 if not address.startswith(("i.")) and not address.startswith(("a.")) and not address.startswith(("m")):
                     continue
                 if address.endswith(".mix"):
                     try:
                         value = int(float(value) * 100)
-                        self.log_debug(f"address find value * 100 ! {address=}, {value=}")
                     except ValueError:
                         continue
                 elif address.endswith(".mute"):
@@ -200,8 +185,10 @@ class ScUiMixer(CommonLogger, EventManager):
                 else:
                     continue
                 self.state[address] = value
+                # ---------------------------------------------------------------------------- #
+                # 파싱 이벤트 발생
                 self.emit(f"{address}", value=self.state[address])
-                self.log_debug(f"parse_response() : {address=}, Value: {self.state[address]=}")
+                self.log_debug(f"parse_response {address=}, Value: {self.state[address]=}")
 
 
 ENUM_SCUI_INT_DB = {
@@ -307,71 +294,3 @@ ENUM_SCUI_INT_DB = {
     99: 9.5,
     100: 10.0,
 }
-# scuimixer_instance = SCUiMxer(dv=SCUIMXER, ip="192.168.0.99")
-# scuimixer_instance.dv.debug = True
-#
-# def add_tp_scuimixer():
-#     def vol_up_input(idx):
-#         try:
-#             cur_value = int(scuimixer_instance.get_input_volume(idx))
-#             new_value = 76 if cur_value == -1 else min(100, cur_value + 1)
-#
-#             scuimixer_instance.set_input_volume(idx, new_value)
-#             if idx == 6:
-#                 scuimixer_instance.set_input_volume(7, new_value)
-#             elif idx == 8:
-#                 scuimixer_instance.set_input_volume(9, new_value)
-#             elif idx == 10:
-#                 scuimixer_instance.set_input_volume(11, new_value)
-#
-#         except Exception as e:
-#             print(f"add_tp_scui vol_up_input {idx=} {e=}")
-#     def vol_down_input(idx):
-#         try:
-#             cur_value = scuimixer_instance.get_input_volume(idx)
-#             new_value = 76 if cur_value == -1 else max(0, cur_value - 1)
-#
-#             scuimixer_instance.set_input_volume(idx, new_value)
-#             if idx == 6:
-#                 scuimixer_instance.set_input_volume(7, new_value)
-#             elif idx == 8:
-#                 scuimixer_instance.set_input_volume(9, new_value)
-#             elif idx == 10:
-#                 scuimixer_instance.set_input_volume(11, new_value)
-#         except Exception as e:
-#             print(f"add_tp_scui vol_down_input {idx=} {e=}")
-#     def toggle_mute_input(idx):
-#         try:
-#             scuimixer_instance.toggle_input_mute(idx)
-#             if idx == 6:
-#                 scuimixer_instance.toggle_input_mute(7)
-#             elif idx == 8:
-#                 scuimixer_instance.toggle_input_mute(9)
-#             elif idx == 10:
-#                 scuimixer_instance.toggle_input_mute(11)
-#         except Exception as e:
-#             print(f"add_tp_scui toggle_mute_input {idx=} {e=}")
-#     for idx, btn in enumerate(range(101, 112 + 1)):
-#         add_btn_ss(TP_LIST, TP_PORT_SCUI, btn, "repeat_0.2", lambda idx=idx: toggle_mute_input(idx))
-#     for idx, btn in enumerate(range(201, 212 + 1)):
-#         add_btn_ss(TP_LIST, TP_PORT_SCUI, btn, "repeat_0.2", lambda idx=idx: vol_up_input(idx))
-#     for idx, btn in enumerate(range(301, 312 + 1)):
-#         add_btn_ss(TP_LIST, TP_PORT_SCUI, btn, "repeat_0.2", lambda idx=idx: vol_down_input(idx))
-#
-# def add_evt_scuimixer():
-#     def refresh_tp_vol_by_input_idx(idx, *args, **kwargs):
-#         try:
-#             cur_value = scuimixer_instance.get_input_volume(idx)
-#             tp_send_lvl_ss(TP_LIST, TP_PORT_SCUI, 101 + idx, cur_value)
-#             tp_set_btn_txt_ss(TP_LIST, TP_PORT_SCUI, 101 + idx, f"{ENUM_SCUI_INT_DB.get(cur_value, 'NaN')} dB")
-#         except Exception as e:
-#             context.log.error(f"add_evt_scui refresh_tp_vol_by_input_idx {idx=} {e=}")
-#     def refresh_tp_mute_button_by_input_idx(idx, *args, **kwargs):
-#         try:
-#             cur_value = scuimixer_instance.get_input_mute(idx)
-#             tp_set_btn_ss(TP_LIST, TP_PORT_SCUI, 101 + idx, cur_value == 1)
-#         except Exception as e:
-#             context.log.error(f"add_evt_scui refresh_tp_mute_button_by_input_idx {idx=} {e=}")
-#     for idx in range(0, 12 + 1):
-#         scuimixer_instance.on(f"i.{idx}.mix", lambda idx=idx, **kwargs: refresh_tp_vol_by_input_idx(idx))
-#         scuimixer_instance.on(f"i.{idx}.mute", lambda idx=idx, **kwargs: refresh_tp_mute_button_by_input_idx(idx))

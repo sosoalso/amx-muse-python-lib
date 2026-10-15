@@ -1,4 +1,4 @@
-# 마지막 수정일 : 20260928
+# 마지막 수정일 : 20261004
 """UDP 클라이언트.
 
 TCP 와 달리 연결이라는 개념이 없어서, 여기서는 소켓을 열어두고 일정 시간(reconnect_time)
@@ -145,6 +145,11 @@ class UdpClient(CommonLogger, EventManager):
 
     def _connect_socket(self):
         """소켓을 새로 열어 self.socket 에 세팅하고 수신 스레드를 시작한다. 실패하면 False."""
+        # 옛 수신 스레드가 recvfrom 대기(최대 0.2초) 중이면 닫은 소켓이 아직 포트를 쥐고 있어서
+        # 같은 bound_port 로 다시 bind 하면 EADDRINUSE 가 난다 -> 옛 스레드가 끝날 때까지 기다린다
+        old_thread = self._thread_receive_loop
+        if old_thread and old_thread is not threading.current_thread():
+            old_thread.join(timeout=1.0)
         sock = self._open_socket()
         if not sock:
             return False

@@ -33,6 +33,7 @@ lib/                    범용 인프라
 ├── london_controller.py BSS London DI 프로토콜(TCP) 구현
 └── network_manager/    TCP/UDP 클라이언트·서버, 멀티캐스트 그룹
     ├── tcp_client.py   자동 재연결 TCP 클라이언트
+    ├── tcp_one_shot.py 주소를 매번 지정하는 1회성 TCP 전송 (NetLinx socket one shot 대응)
     ├── tcp_server.py   다중 클라이언트 TCP 서버
     ├── udp_client.py   UDP 클라이언트 (연결 유지 흉내 + 1회성 전송)
     ├── udp_server.py   UDP 서버 (발신자 목록 추적)
