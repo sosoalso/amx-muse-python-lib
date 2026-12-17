@@ -1,4 +1,4 @@
-# 마지막 수정일 : 20260713
+# 마지막 수정일 : 20261217
 from lib.event_manager import EventManager
 from lib.scheduler import Scheduler
 from lib.utility import CommonLogger, handle_exception
@@ -43,7 +43,7 @@ class DigitalProjectionVidprj(CommonLogger, EventManager):
     def parse_response(self, evt):
         data = evt.arguments.get("data", b"")
         if not data:
-            self.log_error(f"parse_response() Received response is in an invalid format. {evt=}")
+            self.log_warn(f"parse_response() : empty or invalid response {evt=}")
         else:
             try:
                 data_text = data.decode("utf-8")
@@ -60,7 +60,7 @@ class DigitalProjectionVidprj(CommonLogger, EventManager):
                         self.mute = True if value in ["true", "1"] else False if value in ["false", "0"] else self.mute
                         self.trigger_event("mute", value=self.mute)
             except Exception as e:
-                self.log_error(f"parse_response() {e=}")
+                self.log_error(f"parse_response() : {e=}")
 
     @handle_exception
     def set_power(self, value):

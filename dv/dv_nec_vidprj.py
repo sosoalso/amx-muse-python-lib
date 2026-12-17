@@ -1,4 +1,4 @@
-# 마지막 수정일 : 20260713
+# 마지막 수정일 : 20261217
 from lib.event_manager import EventManager
 from lib.scheduler import Scheduler
 from lib.utility import CommonLogger, handle_exception
@@ -30,7 +30,7 @@ class NecVidprj(CommonLogger, EventManager):
     def send(self, msg):
         self.last_send_command = bytearray(msg)
         chksum = sum(msg) & 0xFF
-        self.log_debug(f"send() msg={msg.hex(' ')} cks={chksum:02x}")
+        self.log_debug(f"send() : msg={msg.hex(' ')} cks={chksum:02x}")
         self.dv.send(msg + bytes([chksum]))
 
     @handle_exception
@@ -47,7 +47,7 @@ class NecVidprj(CommonLogger, EventManager):
     def _get_next_message(self):
         while self.buffer and self.buffer[0] not in (0x20, 0x21, 0x22, 0x23, 0xA0, 0xA1, 0xA2, 0xA3):
             dropped = self.buffer.pop(0)
-            self.log_debug(f"parse_response() dropped stray byte {dropped:02x}")
+            self.log_warn(f"parse_response() : dropped stray byte {dropped:02x}")
 
         if len(self.buffer) < 5:
             return None
@@ -70,30 +70,30 @@ class NecVidprj(CommonLogger, EventManager):
         if isinstance(data, str):
             data = data.encode()
         if not data:
-            self.log_error(f"Received response is in an invalid format. {evt=}")
+            self.log_warn(f"parse_response() : empty or invalid response {evt=}")
         else:
             try:
                 self.buffer += data
-                self.log_debug(f"parse_response() received={bytes(data).hex(' ')} buffer={self.buffer.hex(' ')}")
+                self.log_debug(f"parse_response() : received={bytes(data).hex(' ')} buffer={self.buffer.hex(' ')}")
 
                 while True:
                     message = self._get_next_message()
                     if message is None:
                         return
 
-                    self.log_debug(f"parse_response() message={message.hex(' ')} last={self.last_send_command.hex(' ')}")
+                    self.log_debug(f"parse_response() : message={message.hex(' ')} last={self.last_send_command.hex(' ')}")
 
                     if not self._is_valid_checksum(message):
-                        self.log_error(f"parse_response() invalid checksum message={message.hex(' ')}")
+                        self.log_warn(f"parse_response() : invalid checksum message={message.hex(' ')}")
                         continue
 
                     if message[0] & 0x80:
-                        self.log_error(f"parse_response() command failed message={message.hex(' ')}")
+                        self.log_warn(f"parse_response() : command failed message={message.hex(' ')}")
                         self.last_send_command.clear()
                         continue
 
                     if message[0] != 0x20 or message[1] != 0x85 or message[4] != 0x10:
-                        self.log_debug(f"parse_response() ack/ignored message={message.hex(' ')}")
+                        self.log_debug(f"parse_response() : ack/ignored message={message.hex(' ')}")
                         self.last_send_command.clear()
                         continue
 
@@ -120,7 +120,7 @@ class NecVidprj(CommonLogger, EventManager):
 
                     self.last_send_command.clear()
             except (AttributeError, KeyError, TypeError, IndexError) as e:
-                self.log_error(f"Error decoding data {e=}")
+                self.log_error(f"parse_response() : {e=}")
 
     @handle_exception
     def set_power(self, value):

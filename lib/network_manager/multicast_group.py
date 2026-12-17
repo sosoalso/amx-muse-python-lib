@@ -1,4 +1,4 @@
-# 마지막 수정일 : 20260713
+# 마지막 수정일 : 20261217
 """멀티캐스트 그룹 참가/송수신.
 
 group_ip(멀티캐스트 주소)에 join() 하면 같은 그룹에 속한 다른 장비/서버가 보내는
@@ -79,7 +79,7 @@ class MulticastGroup(CommonLogger, EventManager):
 
     def connect(self):
         """소켓을 열고 그룹에 참가(IP_ADD_MEMBERSHIP)한 뒤 수신 스레드를 시작한다. 이미 참가 중이면 아무것도 안 함."""
-        self.log_debug("connect() starting")
+        self.log_debug("connect() : starting")
         with self._connect_lock:
             with self._state_lock:
                 if self.connected:

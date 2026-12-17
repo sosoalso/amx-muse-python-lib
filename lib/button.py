@@ -1,4 +1,4 @@
-# 마지막 수정일 : 20260713
+# 마지막 수정일 : 20261217
 """터치패널 버튼/레벨 이벤트 등록의 진입점(파사드) 모듈.
 
 add_button()/add_level() 로 (tp, port, 번호)에 콜백을 연결한다.
@@ -13,10 +13,10 @@ from lib.tp import (
     tp_add_watcher_level,
     tp_add_watcher_level_ss,
 )
-from lib.utility import CommonLogger
+from lib.utility import Logger
 
 # ---------------------------------------------------------------------------- #
-button_logger = CommonLogger()
+button_logger = Logger("button")
 # ---------------------------------------------------------------------------- #
 
 
@@ -60,7 +60,7 @@ def get_button(tp, port, button):
     _button_handlers[key] = handler
     tp_add_watcher(tp, port, button, handler.handle_event)
 
-    log_debug(f"get_button() {tp.id} {port=} {button=}")
+    log_debug(f"get_button() : {tp.id} {port=} {button=}")
     return handler
 
 
@@ -68,7 +68,7 @@ def add_button(tp, port, button, action, callback):
     """ButtonHandler 이벤트 핸들러 등록"""
     handler = get_button(tp, port, button)
     handler.on(action, callback)
-    log_debug(f"add_button() {tp.id} {port=} {button=} {action=}")
+    log_debug(f"add_button() : {tp.id} {port=} {button=} {action=}")
     return handler
 
 
@@ -81,7 +81,7 @@ def add_btn(tp, port, button, action, callback):
 def add_button_ss(tp_list, port, button, action, callback):
     """여러 터치패널(tp_list)에 동일한 버튼 핸들러 등록"""
     handlers = ButtonGroup(add_button(tp, port, button, action, callback) for tp in tp_list)
-    log_debug(f"add_button_ss() {[tp.id for tp in tp_list]} {port=} {button=} {action=}")
+    log_debug(f"add_button_ss() : {[tp.id for tp in tp_list]} {port=} {button=} {action=}")
     return handlers
 
 
@@ -102,7 +102,7 @@ def get_level(tp, port, level, debounce_ms=100):
     _level_handlers[key] = handler
     tp_add_watcher_level(tp, port, level, handler.handle_event)
 
-    log_debug(f"get_level() {tp.id} {port=} {level=}")
+    log_debug(f"get_level() : {tp.id} {port=} {level=}")
     return handler
 
 
@@ -110,7 +110,7 @@ def add_level(tp, port, level, callback, debounce_ms=100):
     """LevelHandler 이벤트 핸들러 등록 (debounce_ms로 불필요한 동작 필터링)"""
     handler = get_level(tp, port, level, debounce_ms)
     handler.on("level", callback)
-    log_debug(f"add_level() {tp.id} {port=} {level=}")
+    log_debug(f"add_level() : {tp.id} {port=} {level=}")
     return handler
 
 
@@ -130,7 +130,7 @@ def add_level_ss(tp_list, port, level, callback, debounce_ms=100):
         _level_handlers[key] = handler
         tp_add_watcher_level_ss(tp_list, port, level, handler.handle_event)
     handler.on("level", callback)
-    log_debug(f"add_level_ss() {[tp.id for tp in tp_list]} {port=} {level=}")
+    log_debug(f"add_level_ss() : {[tp.id for tp in tp_list]} {port=} {level=}")
     return handler
 
 

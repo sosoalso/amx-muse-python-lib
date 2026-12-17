@@ -1,4 +1,4 @@
-# 마지막 수정일 : 20260713
+# 마지막 수정일 : 20261217
 # ---------------------------------------------------------------------------
 # Televic D-Cerno AE 컨퍼런스(회의) 시스템 제어 드라이버
 #
@@ -196,7 +196,7 @@ class DCernoAe(CommonLogger, EventManager):
             except Exception as e:
                 # 타임아웃, 연결 거부 등 통신 실패 -> offline 처리 후 잠시 쉬고 재시도
                 self._set_offline()
-                self.log_error(f"_notification_loop() {e=}")
+                self.log_error(f"_notification_loop() : {e=}")
                 self.emit("error", error=e)
                 self._sleep_reconnect()
 
@@ -358,7 +358,7 @@ class DCernoAe(CommonLogger, EventManager):
                 if callback:
                     callback(result)
             except Exception as e:
-                self.log_error(f"_request_async() {method=} {path=} {e=}")
+                self.log_error(f"_request_async() : {method=} {path=} {e=}")
                 self.emit("error", error=e)
                 if error_callback:
                     error_callback(e)
@@ -377,7 +377,7 @@ class DCernoAe(CommonLogger, EventManager):
             headers["Content-Type"] = "application/json; charset=UTF-8"
 
         req = urllib.request.Request(url=url, data=data, headers=headers, method=method.upper())
-        self.log_debug(f"_request() {method=} {url=} {body=}")
+        self.log_debug(f"_request() : {method=} {url=} {body=}")
 
         try:
             with urllib.request.urlopen(req, timeout=timeout, context=self._ssl_context) as response:

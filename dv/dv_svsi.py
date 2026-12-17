@@ -1,4 +1,4 @@
-# 마지막 수정일 : 20260713
+# 마지막 수정일 : 20261217
 from lib.event_manager import EventManager
 from lib.network_manager import TcpClient
 from lib.utility import CommonLogger, handle_exception
@@ -50,7 +50,7 @@ class Svsi(CommonLogger, EventManager):
     def parse_response(self, evt):
         responses = evt.arguments.get("data", b"")
         if not responses:
-            self.log_error(f"parse_response() : ip={self.dv.ip} {evt=}")
+            self.log_warn(f"parse_response() : empty or invalid response ip={self.dv.ip} {evt=}")
         else:
             responses = responses.decode("utf-8")
             for response in responses.splitlines():
@@ -58,5 +58,5 @@ class Svsi(CommonLogger, EventManager):
                     key, value = response.split(":", 1)
                     self.states[key.strip()] = value.strip()
             self.log_debug(f"parse_response() : ip={self.dv.ip}")
-            self.log_debug(f"{responses.splitlines()=}")
+            self.log_debug(f"parse_response() : {responses.splitlines()=}")
             self.emit("received")

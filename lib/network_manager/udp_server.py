@@ -1,4 +1,4 @@
-# 마지막 수정일 : 20260928
+# 마지막 수정일 : 20261217
 """여러 상대로부터 UDP 를 받는 서버.
 
 TCP 서버와 달리 접속이라는 개념이 없어서, recvfrom 으로 받은 주소를 clients 에
@@ -75,7 +75,7 @@ class UdpServer(CommonLogger, EventManager):
             self.socket.bind(("", self.port))
             self.socket.settimeout(0.2)
             self.running = True
-            self.log_debug("start() : server starting")
+            self.log_info("start() : server starting")
             # emit: online()
             self.emit("online")
             self._thread_receive_loop = start_thread(self._receive_loop, self.socket)
@@ -98,7 +98,7 @@ class UdpServer(CommonLogger, EventManager):
         if was_running:
             # emit: offline()
             self.emit("offline")
-        self.log_debug("stop() : stop signal sent")
+        self.log_info("stop() : stop signal sent")
 
     def send_to(self, host: str, port: int, msg: bytes | bytearray | str):
         """지정한 host:port 하나에만 전송한다."""

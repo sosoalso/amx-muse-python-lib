@@ -1,4 +1,4 @@
-# 마지막 수정일 : 20260713
+# 마지막 수정일 : 20261217
 import re
 from lib.event_manager import EventManager
 from lib.network_manager import DEFAULT_TCP_CLIENT_RECONNECT_TIME, TcpClient
@@ -60,18 +60,18 @@ class Videohub(CommonLogger, EventManager):
                     for msg in splitted_message[1:]:
                         idx, name = msg.split(maxsplit=1)
                         self.input_labels[int(idx)] = name
-                    self.log_debug(f"Input labels: {self.input_labels}")
+                    self.log_debug(f"parse_response() : input_labels={self.input_labels}")
                     # emit: refresh_input_labels()
                     self.emit("refresh_input_labels")
                 elif "OUTPUT LABELS:" in header:
                     for msg in splitted_message[1:]:
                         idx, name = msg.split(maxsplit=1)
                         self.output_labels[int(idx)] = name
-                    self.log_debug(f"Output labels: {self.output_labels}")
+                    self.log_debug(f"parse_response() : output_labels={self.output_labels}")
                     # emit: refresh_output_labels()
                     self.emit("refresh_output_labels")
         except (AttributeError, KeyError, UnicodeDecodeError, ValueError) as e:
-            self.log_error(f"Error decoding data: {e}")
+            self.log_error(f"parse_response() : decode error {e=}")
 
     def set_route(self, index_in, index_out):
         if 0 <= index_in <= self.max_inputs and 1 <= index_out <= self.max_outputs:

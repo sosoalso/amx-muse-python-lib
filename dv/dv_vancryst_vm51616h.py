@@ -1,4 +1,4 @@
-# 마지막 수정일 : 20260714
+# 마지막 수정일 : 20261217
 """ATEN VanCryst VM5-1616H (16x16 HDMI 매트릭스 스위처) CLI 제어.
 
 RS-232(19200-8-N-1, 흐름제어 없음)와 Telnet(port 23) 둘 다 같은 CLI 명령을 쓰므로,
@@ -118,7 +118,7 @@ class VancrystVm51616H(CommonLogger, EventManager):
         """Telnet 로그인 프롬프트에 응답한다. 로그인 완료 전까지는 True 를 반환하지 않는다."""
         idx = self._buf.find(self.PROMPT_LOGIN_TIMEOUT)
         if idx >= 0:
-            self.log_error("_handle_login() : 로그인 타임아웃 - 장비가 연결을 끊을 예정, 재연결 대기")
+            self.log_error("_handle_login() : 로그인 타임아웃, 장비가 연결을 끊을 예정, 재연결 대기")
             self._buf = ""
             return
 
@@ -154,7 +154,7 @@ class VancrystVm51616H(CommonLogger, EventManager):
         with self._state_lock:
             self._logged_in = True
             pending, self._pending_cmds = self._pending_cmds, []
-        self.log_info(f"_handle_login() : login successful - {len(pending)} pending command(s)")
+        self.log_info(f"_handle_login() : login successful pending={len(pending)}")
         # 오프라인 때 밀렸던 커멘드 싹 보내기
         for payload in pending:
             self.dv.send(payload)
@@ -163,13 +163,13 @@ class VancrystVm51616H(CommonLogger, EventManager):
     def _parse(self, evt):
         data = evt.arguments.get("data", b"")
         if not data:
-            self.log_error(f"_parse() invalid response format {evt=}")
+            self.log_warn(f"_parse() : empty or invalid response {evt=}")
             return
 
         try:
             self._buf += data.decode("utf-8", "ignore") if isinstance(data, bytes) else data
         except (AttributeError, UnicodeDecodeError) as e:
-            self.log_error(f"_parse() decode error {e=}")
+            self.log_error(f"_parse() : decode error {e=}")
             return
 
         if not self._logged_in:
@@ -184,9 +184,9 @@ class VancrystVm51616H(CommonLogger, EventManager):
             line = line.strip()
             if not line:
                 continue
-            self.log_debug(f"_parse() line={line!r}")
+            self.log_debug(f"_parse() : line={line!r}")
             if line == "Command incorrect":
-                self.log_error("_parse() : Device responded with 'Command incorrect' to last command")
+                self.log_warn("_parse() : Device responded with 'Command incorrect' to last command")
 
     def _send(self, cmd: str):
         payload = f"{cmd}\r"
@@ -195,7 +195,7 @@ class VancrystVm51616H(CommonLogger, EventManager):
                 self.log_debug(f"_send() : pending command while waiting for login {cmd=}")
                 self._pending_cmds.append(payload)
                 return
-        self.log_debug(f"_send() {cmd=}")
+        self.log_debug(f"_send() : {cmd=}")
         self.dv.send(payload)
 
     # ---------------------------------------------------------------------------- #
@@ -299,4 +299,4 @@ class VancrystVm51616H(CommonLogger, EventManager):
         if not 1 <= idx <= 32:
             raise ValueError(f"invalid profile idx: {idx}")
         self._send(f"profile f {idx:02d} load")
-        self.log_info(f"load_profile() {idx=} load command sent - routes not updated as actual state is unknown")
+        self.log_info(f"load_profile() : {idx=} load command sent, routes not updated as actual state is unknown")

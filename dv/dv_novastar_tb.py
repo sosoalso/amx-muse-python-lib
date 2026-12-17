@@ -1,4 +1,4 @@
-# 마지막 수정일 : 20260713
+# 마지막 수정일 : 20261217
 """
 Novastar TB Series LED Multimedia Player
 중앙 제어 프로토콜 (TCP, port 16603)
@@ -57,7 +57,7 @@ class NovastarTb(CommonLogger, EventManager):
     # INFO : TX
     def _send(self, data: bytes):
         self.dv.send(data)
-        self.log_debug(f"_send: {data.hex()}")
+        self.log_debug(f"_send() : {data.hex()}")
 
     def _on_connected(self, *args, **kwargs):
         self._send(self._login_cmd)
@@ -96,7 +96,7 @@ class NovastarTb(CommonLogger, EventManager):
     @handle_exception
     def _on_receive(self, evt):
         data = evt.arguments.get("data", b"")
-        self.log_debug(f"_on_receive: {data}")
+        self.log_debug(f"_on_receive() : {data=}")
         # emit: received(data: bytes)
         self.emit("received", data=data)
 
@@ -107,7 +107,7 @@ class NovastarTb(CommonLogger, EventManager):
         """프로그램 이름 지정 재생 (예: "01", "02", ...)"""
         payload = f'{{"name":"{name}"}}'.encode("ascii")
         self._send(self._build_packet(0x00000409, payload))
-        self.log_info(f"play_program: {name=}")
+        self.log_info(f"play_program() : {name=}")
 
     # ---------------------------------------------------------------------------- #
     # INFO : 플레이 제어
@@ -115,19 +115,19 @@ class NovastarTb(CommonLogger, EventManager):
     def pause(self):
         """재생 일시 정지"""
         self._send(self._build_packet(0x0000040C))
-        self.log_info("pause")
+        self.log_info("pause()")
 
     @handle_exception
     def resume(self):
         """재생 재개"""
         self._send(self._build_packet(0x0000040A))
-        self.log_info("resume")
+        self.log_info("resume()")
 
     @handle_exception
     def stop(self):
         """재생 중지"""
         self._send(self._build_packet(0x0000040B))
-        self.log_info("stop")
+        self.log_info("stop()")
 
     # ---------------------------------------------------------------------------- #
     # INFO : 페이지 전환
@@ -135,25 +135,25 @@ class NovastarTb(CommonLogger, EventManager):
     def page_home(self):
         """홈 페이지"""
         self._send(self._CMD_PAGE_HOME)
-        self.log_info("page_home")
+        self.log_info("page_home()")
 
     @handle_exception
     def page_next(self):
         """다음 페이지"""
         self._send(self._CMD_PAGE_NEXT)
-        self.log_info("page_next")
+        self.log_info("page_next()")
 
     @handle_exception
     def page_prev(self):
         """이전 페이지"""
         self._send(self._CMD_PAGE_PREV)
-        self.log_info("page_prev")
+        self.log_info("page_prev()")
 
     @handle_exception
     def page_last(self):
         """마지막 페이지"""
         self._send(self._CMD_PAGE_LAST)
-        self.log_info("page_last")
+        self.log_info("page_last()")
 
     # ---------------------------------------------------------------------------- #
     # INFO : 음량 조절
@@ -163,4 +163,4 @@ class NovastarTb(CommonLogger, EventManager):
         level = round(percent / 10) * 10
         level = max(0, min(90, level))
         self._send(self._CMD_VOLUME[level])
-        self.log_info(f"set_volume: {percent=} → level={level}")
+        self.log_info(f"set_volume() : {percent=} → level={level}")

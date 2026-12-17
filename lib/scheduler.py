@@ -1,4 +1,4 @@
-# 마지막 수정일 : 20260713
+# 마지막 수정일 : 20261217
 """setTimeout/setInterval 스타일의 간단한 스레드 기반 스케줄러.
 
 set_timeout/set_interval 로 등록한 함수는 별도 데몬 스레드에서 실행되고,
@@ -87,7 +87,7 @@ class Scheduler(CommonLogger):
                     try:
                         self._run(schedule, func)
                     except Exception as e:
-                        self.log_error(f"set_interval() func={handler_loc(func)} {e=}")
+                        self.log_error(f"set_interval() : func={handler_loc(func)} {e=}")
             finally:
                 self._finalize(schedule)
 
@@ -115,7 +115,7 @@ class Scheduler(CommonLogger):
                     try:
                         self._run(schedule, func)
                     except Exception as e:
-                        self.log_error(f"set_timeout() func={handler_loc(func)} {e=}")
+                        self.log_error(f"set_timeout() : func={handler_loc(func)} {e=}")
             finally:
                 self._finalize(schedule)
 

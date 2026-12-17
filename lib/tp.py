@@ -1,4 +1,4 @@
-# 마지막 수정일 : 20260713
+# 마지막 수정일 : 20261217
 """AMX 터치패널(TP) 제어 헬퍼 함수 모음.
 
 mojo 가 노출하는 TP 디바이스 객체를 감싸서
@@ -15,15 +15,12 @@ btn/lvl/txt 축약형은 동일 동작의 별칭 함수다.
 
 import functools
 
-from lib.utility import CommonLogger
+from lib.utility import Logger
 
 
-def _make_logger(name: str) -> CommonLogger:
-    # 섹션별 CommonLogger 인스턴스 생성 (debug 플래그는 인스턴스별로 독립)
-    logger = CommonLogger()
-    logger.name = name
-    logger.debug = False
-    return logger
+def _make_logger(name: str) -> Logger:
+    # 섹션별 Logger 인스턴스 생성 (debug 플래그는 인스턴스별로 독립)
+    return Logger(name)
 
 
 # 섹션별 로거 - 각자 독립된 debug 플래그로 로깅 제어
@@ -63,7 +60,7 @@ def tp_handle_exception(func):
         try:
             return func(*args, **kwargs)
         except Exception as e:
-            _LOG.log_error(f"{func.__name__} {e=}")
+            _LOG.log_error(f"{func.__name__}() : {e=}")
             return None
 
     return wrapper
@@ -74,7 +71,7 @@ def tp_add_notification(tp, port, button):
     # 버튼 상태 변화를 감지하는 워처 등록 (중복 등록 방지)
 
     def _notify(evt):
-        _LOG_ADD_NOTIFICATION.log_debug(f"BUTTON {'    PUSH' if evt.value else ' RELEASE'} > {evt.path}")
+        _LOG_ADD_NOTIFICATION.log_debug(f"tp_add_notification() : BUTTON {'    PUSH' if evt.value else ' RELEASE'} > {evt.path}")
 
     # _notify 는 매번 새 클로저라 in 비교는 무의미 - 함수 이름으로 중복 판정
     watchers = tp.port[port].button[button].pythonWatchers or []
@@ -86,7 +83,7 @@ def tp_add_notification(tp, port, button):
 def tp_add_notification_ss(tp_list, port, button):
     # 여러 터치패널 장비에 동일한 버튼 알림 등록
     if not isinstance(tp_list, (list, tuple)):
-        _LOG_ADD_NOTIFICATION.log_error("tp_add_notification_ss() -- tp_list must be a tuple or list of devices")
+        _LOG_ADD_NOTIFICATION.log_error("tp_add_notification_ss() : tp_list must be a tuple or list of devices")
         return
     for tp in tp_list:
         tp_add_notification(tp, port, button)
@@ -97,7 +94,7 @@ def tp_add_notification_level(tp, port, level):
     # 레벨(슬라이더) 값 변화를 감지하는 워처 등록 (중복 등록 방지)
 
     def _notify(evt):
-        _LOG_ADD_NOTIFICATION_LEVEL.log_debug(f"{evt.path=} {evt.value=}")
+        _LOG_ADD_NOTIFICATION_LEVEL.log_debug(f"tp_add_notification_level() : {evt.path=} {evt.value=}")
 
     # _notify 는 매번 새 클로저라 in 비교는 무의미 - 함수 이름으로 중복 판정
     watchers = tp.port[port].level[level].pythonWatchers or []
@@ -109,7 +106,7 @@ def tp_add_notification_level(tp, port, level):
 def tp_add_notification_level_ss(tp_list, port, level):
     # 여러 터치패널 장비에 동일한 레벨 알림 등록
     if not isinstance(tp_list, (list, tuple)):
-        _LOG_ADD_NOTIFICATION_LEVEL.log_error("tp_add_notification_level_ss() -- tp_list must be a tuple or list of devices")
+        _LOG_ADD_NOTIFICATION_LEVEL.log_error("tp_add_notification_level_ss() : tp_list must be a tuple or list of devices")
         return
     for tp in tp_list:
         tp_add_notification_level(tp, port, level)
@@ -126,7 +123,7 @@ def tp_get_device_state(tp):
 def tp_add_watcher(tp, port, button, handler):
     # 버튼에 사용자 정의 핸들러 함수 등록 (중복이어도 항상 등록함 - 의도된 동작)
     if tp.port[port].button[button].pythonWatchers and handler in tp.port[port].button[button].pythonWatchers:
-        _LOG_ADD_WATCHER.log_debug(f"tp_add_watcher() : duplicate handler, registering anyway {tp.id=} {port=} {button=}")
+        _LOG_ADD_WATCHER.log_warn(f"tp_add_watcher() : duplicate handler, registering anyway {tp.id=} {port=} {button=}")
     tp.port[port].button[button].watch(handler)
     _LOG_ADD_WATCHER.log_debug(f"tp_add_watcher() : {tp.id} {port=} {button=}")
     tp_add_notification(tp, port, button)
@@ -136,7 +133,7 @@ def tp_add_watcher(tp, port, button, handler):
 def tp_add_watcher_ss(tp_list: list | tuple, port, button, handler):
     # 여러 터치패널 장비에 동일한 버튼 핸들러 등록
     if not isinstance(tp_list, (list, tuple)):
-        _LOG_ADD_WATCHER.log_error("tp_add_watcher_ss() -- tp_list must be a tuple or list of devices")
+        _LOG_ADD_WATCHER.log_error("tp_add_watcher_ss() : tp_list must be a tuple or list of devices")
         return
     for tp in tp_list:
         tp_add_watcher(tp, port, button, handler)
@@ -153,7 +150,7 @@ def tp_clear_watcher(tp, port, button):
 def tp_add_watcher_level(tp, port, level, handler):
     # 레벨에 사용자 정의 핸들러 함수 등록 (중복이어도 항상 등록함 - 의도된 동작)
     if tp.port[port].level[level].pythonWatchers and handler in tp.port[port].level[level].pythonWatchers:
-        _LOG_ADD_WATCHER_LEVEL.log_debug(f"tp_add_watcher_level() : duplicate handler, registering anyway {tp.id=} {port=} {level=}")
+        _LOG_ADD_WATCHER_LEVEL.log_warn(f"tp_add_watcher_level() : duplicate handler, registering anyway {tp.id=} {port=} {level=}")
     tp.port[port].level[level].watch(handler)
     _LOG_ADD_WATCHER_LEVEL.log_debug(f"tp_add_watcher_level() : {tp.id} {port=} {level=}")
     tp_add_notification_level(tp, port, level)
@@ -163,7 +160,7 @@ def tp_add_watcher_level(tp, port, level, handler):
 def tp_add_watcher_level_ss(tp_list: list | tuple, port, level, handler):
     # 여러 터치패널 장비에 동일한 레벨 핸들러 등록
     if not isinstance(tp_list, (list, tuple)):
-        _LOG_ADD_WATCHER_LEVEL.log_error("tp_add_watcher_level_ss() -- tp_list must be a tuple or list of devices")
+        _LOG_ADD_WATCHER_LEVEL.log_error("tp_add_watcher_level_ss() : tp_list must be a tuple or list of devices")
         return
     for tp in tp_list:
         tp_add_watcher_level(tp, port, level, handler)
@@ -225,7 +222,7 @@ def tp_set_button(tp, port, button, value):
         _LOG_SET_BUTTON.log_debug(f"tp_set_button() : channel not found, skipped {tp.id} {port=} {button=}")
         return
     tp.port[port].channel[button].value = value
-    _LOG_SET_BUTTON.log_debug(f"BUTTON FEEDBACK < {tp.id} {port=} {button=} {value=}")
+    _LOG_SET_BUTTON.log_debug(f"tp_set_button() : BUTTON FEEDBACK < {tp.id} {port=} {button=} {value=}")
 
 
 def _tp_channel_exists(tp, port, button):
@@ -248,7 +245,7 @@ def tp_set_btn(tp, port, button, value):
 def tp_set_button_ss(tp_list: list | tuple, port, button, value):
     # 여러 터치패널 장비에 동일한 버튼 피드백 설정
     if not isinstance(tp_list, (list, tuple)):
-        _LOG_SET_BUTTON.log_error("tp_set_button_ss() -- tp_list must be a tuple or list of devices")
+        _LOG_SET_BUTTON.log_error("tp_set_button_ss() : tp_list must be a tuple or list of devices")
         return
     for tp in tp_list:
         tp_set_button(tp, port, button, value)
@@ -297,7 +294,7 @@ def tp_set_btn_in_range(tp, port, index_btn_start, index_btn_range, index_condit
 def tp_set_button_in_array(tp, port, btn_list: list | tuple, index_condition):
     # 버튼 배열 설정: 조건에 해당하는 버튼만 True, 나머지는 False
     if not isinstance(btn_list, (list, tuple)):
-        _LOG_SET_BUTTON.log_error("tp_set_button_in_array() -- btn_list must be a list or tuple of button indices")
+        _LOG_SET_BUTTON.log_error("tp_set_button_in_array() : btn_list must be a list or tuple of button indices")
         return
     for idx, btn in enumerate(btn_list):
         tp_set_button(tp, port, btn, index_condition == (idx + 1))
@@ -312,7 +309,7 @@ def tp_set_btn_in_array(tp, port, btn_list: list | tuple, index_condition):
 def tp_set_button_in_array_ss(tp_list: list | tuple, port, btn_list: list | tuple, index_condition):
     # 여러 터치패널의 버튼 배열 설정
     if not isinstance(tp_list, (list, tuple)):
-        _LOG_SET_BUTTON.log_error("tp_set_button_in_array_ss() -- tp_list must be a tuple or list of devices")
+        _LOG_SET_BUTTON.log_error("tp_set_button_in_array_ss() : tp_list must be a tuple or list of devices")
         return
     for tp in tp_list:
         tp_set_button_in_array(tp, port, btn_list, index_condition)
@@ -349,7 +346,7 @@ def tp_set_btn_in_list_ss(tp_list: list | tuple, port, btn_list: list | tuple, i
 def tp_set_button_in_range_ss(tp_list: list | tuple, port, index_btn_start, index_btn_range, index_condition):
     # 여러 터치패널의 버튼 범위 설정
     if not isinstance(tp_list, (list, tuple)):
-        _LOG_SET_BUTTON.log_error("tp_set_button_in_range_ss() -- tp_list must be a tuple or list of devices")
+        _LOG_SET_BUTTON.log_error("tp_set_button_in_range_ss() : tp_list must be a tuple or list of devices")
         return
     for tp in tp_list:
         tp_set_button_in_range(tp, port, index_btn_start, index_btn_range, index_condition)
@@ -385,7 +382,7 @@ def tp_send_level(tp, port, level, value):
         _LOG_SEND_LEVEL.log_debug(f"tp_send_level() : level not found, skipped {tp.id} {port=} {level=}")
         return
     tp.port[port].level[level].value = value
-    _LOG_SEND_LEVEL.log_debug(f"LEVEL VALUE CHANGE - {tp.id} {port=} {level=} {value=}")
+    _LOG_SEND_LEVEL.log_debug(f"tp_send_level() : LEVEL VALUE CHANGE {tp.id} {port=} {level=} {value=}")
 
 
 def _tp_level_exists(tp, port, level):
@@ -418,7 +415,7 @@ def tp_set_lvl(tp, port, level, value):
 def tp_send_level_ss(tp_list: list | tuple, port, level, value):
     # 여러 터치패널에 동일한 레벨 값 전송
     if not isinstance(tp_list, (list, tuple)):
-        _LOG_SEND_LEVEL.log_error("tp_send_level_ss() -- tp_list must be a tuple or list of devices")
+        _LOG_SEND_LEVEL.log_error("tp_send_level_ss() : tp_list must be a tuple or list of devices")
         return
     for tp in tp_list:
         tp_send_level(tp, port, level, value)
@@ -470,7 +467,7 @@ def tp_send_cmd(tp, port, command):
 def tp_send_command_ss(tp_list: list | tuple, port, command):
     # 여러 터치패널에 동일한 명령어 전송
     if not isinstance(tp_list, (list, tuple)):
-        _LOG_SEND_COMMAND.log_error(f"tp_send_command_ss() {command=} -- tp_list must be a tuple or list of devices")
+        _LOG_SEND_COMMAND.log_error(f"tp_send_command_ss() : tp_list must be a tuple or list of devices {command=}")
         return
     for tp in tp_list:
         tp_send_command(tp, port, command)

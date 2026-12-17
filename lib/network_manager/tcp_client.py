@@ -1,4 +1,4 @@
-# 마지막 수정일 : 20261004
+# 마지막 수정일 : 20261217
 """자동 재연결을 지원하는 TCP 클라이언트.
 
 프로젝터, 스위처, 카메라 등 TCP 로 제어하는 AV 장비에 접속할 때 사용한다.
@@ -182,7 +182,7 @@ class TcpClient(CommonLogger, EventManager):
             was_connected = self.connected
             self.connected = True
         if not was_connected:
-            self.log_debug(f"_set_state_connected() : connected to {self.ip}:{self.port}")
+            self.log_info(f"_set_state_connected() : connected to {self.ip}:{self.port}")
             try:
                 # emit: connected()
                 self.emit("connected")
@@ -201,7 +201,7 @@ class TcpClient(CommonLogger, EventManager):
             was_connected = self.connected
             self.connected = False
         if was_connected:
-            self.log_debug("_set_state_disconnected() : disconnected from server")
+            self.log_info("_set_state_disconnected() : disconnected from server")
             try:
                 # emit: offline()
                 self.emit("offline")
@@ -217,7 +217,7 @@ class TcpClient(CommonLogger, EventManager):
         연결이 끊기거나(빈 recv), 소켓 에러가 나거나, disconnect() 되면 리턴한다.
         리턴하면서 상태를 끊김으로 정리하고 소켓을 닫는다 (_connect_loop 가 재연결 담당).
         """
-        self.log_debug("_receive_loop() thread started")
+        self.log_debug("_receive_loop() : thread started")
         while self.reconnect:
             try:
                 with self._state_lock:
@@ -228,10 +228,10 @@ class TcpClient(CommonLogger, EventManager):
                 data = recv_sock.recv(self.buffer_size)
                 if not data:
                     # 빈 데이터는 상대가 정상적으로 연결을 닫았다는 뜻
-                    self.log_debug("_receive_loop() no data received, connection closed")
+                    self.log_debug("_receive_loop() : no data received, connection closed")
                     break
 
-                self.log_debug(f"_receive_loop() received {data=}")
+                self.log_debug(f"_receive_loop() : received {data=}")
                 try:
                     self._emit_received(data, address=(self.ip, self.port))
                 except Exception as e:
@@ -251,7 +251,7 @@ class TcpClient(CommonLogger, EventManager):
                 self.socket = None
         self._set_state_disconnected()
         self._close_socket(recv_sock)
-        self.log_debug("_receive_loop() thread ended")
+        self.log_debug("_receive_loop() : thread ended")
 
     def _close_current_socket(self):
         """self.socket 을 락 안에서 떼어낸 뒤 닫는다 (다른 스레드와의 이중 close 방지)."""

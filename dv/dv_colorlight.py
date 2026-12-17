@@ -95,7 +95,7 @@ class Colorlight(CommonLogger, EventManager):
     def set_preset(self, preset_no):
         command = bytearray([0x07, 0x10, 0x03, 0x13] + [0x00] * 13 + [preset_no - 1, 0x00])
         self.dv.send(command)
-        self.log_debug(f"set_preset() {preset_no=}")
+        self.log_debug(f"set_preset() : {preset_no=}")
         self.preset = preset_no
         # emit: preset(value: int)
         self.emit("preset", value=preset_no)
@@ -115,7 +115,7 @@ class Colorlight(CommonLogger, EventManager):
         self.dv.send(command)
         # 5.2.3.6 Batch Operation - 입력소스 전환을 실제로 적용시키는 커맨드
         self.dv.send(bytearray([0x52, 0x00, 0x00, 0x10] + [0x00] * 12))
-        self.log_debug(f"set_input() {layer_no=}, {slot_no=}, {board_type=}, {input_type=}, {src_no=}")
+        self.log_debug(f"set_input() : {layer_no=}, {slot_no=}, {board_type=}, {input_type=}, {src_no=}")
         self.layers[layer_no] = {
             "slot_no": slot_no,
             "board_type": board_type,
@@ -150,7 +150,7 @@ class Colorlight(CommonLogger, EventManager):
         if not data or data[0] != 0xF1:
             return
         if len(data) < 182 or data[12] != 0x65:
-            self.log_debug(f"parse_response() unhandled frame {bytes(data).hex(' ')}")
+            self.log_warn(f"parse_response() : unhandled frame {bytes(data).hex(' ')}")
             return
 
         self.model = self.SENDER_MODEL.get(data[24], data[24])
@@ -161,6 +161,6 @@ class Colorlight(CommonLogger, EventManager):
             "input_type": data[180],
             "src_no": data[181] + 1,
         }
-        self.log_debug(f"parse_response() model={self.model} layer1={self.layers[1]}")
+        self.log_debug(f"parse_response() : model={self.model} layer1={self.layers[1]}")
         # emit: sender_info(model, layer1)
         self.emit("sender_info", model=self.model, layer1=self.layers[1])

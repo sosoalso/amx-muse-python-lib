@@ -1,4 +1,4 @@
-# 마지막 수정일 : 20260713
+# 마지막 수정일 : 20261217
 """AMX(NetLinx)의 timeline 기능을 파이썬 스레드로 재구현한 모듈.
 
 밀리초 단위 시간 목록(상대 간격 또는 누적 시각)에 따라 expired 이벤트를
@@ -46,7 +46,7 @@ class Timeline(CommonLogger):
                 try:
                     handler(*args, **kwargs)
                 except Exception as e:
-                    self._owner.log_error(f"expired handler={handler_loc(handler)} {e=}")
+                    self._owner.log_error(f"expired() : handler={handler_loc(handler)} {e=}")
 
     def __init__(self):
         self._thread_runner: threading.Thread | None = None
@@ -100,7 +100,7 @@ class Timeline(CommonLogger):
                     if self._stop_flag.is_set():
                         break
                     ts = time.time()
-                    self.log_debug(f"Timestamp Start: {ts * 1000}")
+                    self.log_debug(f"run() : timestamp start ts={ts * 1000}")
                     if is_abs:
                         target_time = float(t / 1000)
                         wait_time = max(0, target_time - last_absolute_time)
@@ -110,7 +110,7 @@ class Timeline(CommonLogger):
                     else:
                         if not self._wait(float(t / 1000)):
                             break
-                    self.log_debug(f"Timestamp End: {(time.time() - ts) * 1000}")
+                    self.log_debug(f"run() : timestamp end elapsed_ms={(time.time() - ts) * 1000}")
                     if self._stop_flag.is_set():
                         break
                     self.trigger(s, t)

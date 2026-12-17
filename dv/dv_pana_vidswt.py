@@ -1,4 +1,4 @@
-# 마지막 수정일 : 20260713
+# 마지막 수정일 : 20261217
 from lib.event_manager import EventManager
 from lib.network_manager import TcpClient
 from lib.utility import CommonLogger, handle_exception
@@ -168,7 +168,7 @@ class PanaVidswt(CommonLogger, EventManager):
     def parse_response(self, *args):
         raw_data = self._receive_response(*args)
         if raw_data is None:
-            self.log_debug(f"{self.__class__.__name__} parse_response invalid payload: {args=}")
+            self.log_warn(f"parse_response() : invalid payload {args=}")
             return
         if isinstance(raw_data, bytes):
             text = raw_data.decode("utf-8", errors="ignore")

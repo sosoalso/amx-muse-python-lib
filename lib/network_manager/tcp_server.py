@@ -1,4 +1,4 @@
-# 마지막 수정일 : 20260928
+# 마지막 수정일 : 20261217
 """다중 클라이언트를 받는 TCP 서버.
 
 외부 시스템(터치패널, 상위 제어기, 타 서버 등)이 이 컨트롤러로 접속해
@@ -174,14 +174,14 @@ class TcpServer(CommonLogger, EventManager):
 
         stop() 으로 running 이 내려가거나 서버 소켓이 닫히면(OSError) 종료된다.
         """
-        self.log_debug("_accept_loop() thread start")
+        self.log_debug("_accept_loop() : thread started")
         try:
             while self.running and self.socket is server_sock:
                 try:
                     client, address = server_sock.accept()
                     # 클라이언트 recv 타임아웃도 짧게 - 수신 루프가 running 플래그를 자주 확인
                     client.settimeout(0.2)
-                    self.log_debug(f"_accept_loop() : client connected {address=}")
+                    self.log_info(f"_accept_loop() : client connected {address=}")
                     with self._client_lock:
                         self.clients[address] = client
                     # emit: connected(address: tuple[str, int])
@@ -201,7 +201,7 @@ class TcpServer(CommonLogger, EventManager):
                 self.running = False
                 self.socket = None
             self._close_socket(server_sock)
-            self.log_debug("_accept_loop() thread end")
+            self.log_debug("_accept_loop() : thread ended")
 
     def _receive_loop(self, client_socket: socket.socket, address: Tuple[str, int]):
         self.log_debug(f"_receive_loop() : {address=}")

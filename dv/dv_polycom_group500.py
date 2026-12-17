@@ -1,4 +1,4 @@
-# 마지막 수정일 : 20260713
+# 마지막 수정일 : 20261217
 # Polycom Group 500 - 텍스트 API (RS-232 Serial 19200baud/8N1 또는 Telnet 포트 23)
 # 참고: Login Mode를 none으로 설정하면 인증 없이 제어 가능
 from lib.event_manager import EventManager
@@ -33,13 +33,13 @@ class PolycomGroup500(CommonLogger, EventManager):
 
     def _send(self, cmd: str):
         self.dv.send(f"{cmd}\r\n".encode())
-        self.log_debug(f"_send {cmd=}")
+        self.log_debug(f"_send() : {cmd=}")
 
     @handle_exception
     def _on_receive(self, evt):
         data = evt.arguments.get("data", b"")
         msg = data.decode("utf-8", errors="ignore") if isinstance(data, bytes) else str(data)
-        self.log_debug(f"_on_receive {msg=}")
+        self.log_debug(f"_on_receive() : {msg=}")
         for line in msg.splitlines():
             line = line.strip()
             if line:
@@ -246,7 +246,7 @@ class PolycomGroup500(CommonLogger, EventManager):
     @handle_exception
     def button(self, name: str):
         if name not in self.BUTTON_NAMES:
-            self.log_error(f"button() unknown {name=}")
+            self.log_error(f"button() : unknown {name=}")
             return
         self._send(f"button {name}")
 

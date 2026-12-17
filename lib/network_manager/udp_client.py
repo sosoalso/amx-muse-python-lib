@@ -1,4 +1,4 @@
-# 마지막 수정일 : 20261004
+# 마지막 수정일 : 20261217
 """UDP 클라이언트.
 
 TCP 와 달리 연결이라는 개념이 없어서, 여기서는 소켓을 열어두고 일정 시간(reconnect_time)
@@ -123,7 +123,7 @@ class UdpClient(CommonLogger, EventManager):
             return
         try:
             sock.sendto(msg, (self.ip, self.port))
-            self.log_debug(f"send() : sending - {msg=}")
+            self.log_debug(f"send() : sending {msg=}")
         except Exception as e:
             self.log_error(f"send() : failed to send {msg=} {e=}")
             self._set_state_disconnected()
@@ -165,7 +165,7 @@ class UdpClient(CommonLogger, EventManager):
             self._last_received_at = time.time()
 
         if not was_connected:
-            self.log_debug(f"_connect_socket() : connected to {self.ip}:{self.port}")
+            self.log_info(f"_connect_socket() : connected to {self.ip}:{self.port}")
             try:
                 # emit: connected()
                 self.emit("connected")
@@ -182,7 +182,7 @@ class UdpClient(CommonLogger, EventManager):
             was_connected = self.connected
             self.connected = False
         if was_connected:
-            self.log_debug(f"_set_state_disconnected() : disconnected from {self.ip}:{self.port}")
+            self.log_info(f"_set_state_disconnected() : disconnected from {self.ip}:{self.port}")
             try:
                 # emit: offline()
                 self.emit("offline")
@@ -249,7 +249,7 @@ class UdpClient(CommonLogger, EventManager):
                 data, addr = recv_sock.recvfrom(self.buffer_size)
                 with self._state_lock:
                     self._last_received_at = time.time()
-                self.log_debug(f"_receive_loop() : received - {data=} {addr=}")
+                self.log_debug(f"_receive_loop() : received {data=} {addr=}")
                 try:
                     self._emit_received(data, addr)
                 except Exception as e:

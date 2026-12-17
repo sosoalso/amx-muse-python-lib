@@ -1,4 +1,4 @@
-# 마지막 수정일 : 20260928
+# 마지막 수정일 : 20261217
 """BSS Soundweb London 오디오 DSP 를 London DI(Direct Inject) 프로토콜로 제어하는 모듈.
 게인/뮤트/소스선택 등 state variable(SV)을 읽고 쓰며, 구독(subscribe)한 SV 의
 변경 피드백을 받아 내부 상태 저장소(LondonState)에 반영한다.
@@ -49,7 +49,7 @@ class LondonObserver:
             try:
                 observer(*args, **kwargs)
             except Exception as e:
-                self.owner.log_error(f"LondonObserver notify() {handler_loc(observer)} {e=}")
+                self.owner.log_error(f"notify() : {handler_loc(observer)} {e=}")
 
 
 class LondonState:
@@ -385,7 +385,7 @@ class LondonController(CommonLogger):
         다섯 번째 인자(_)는 set_gain 과 시그니처를 맞추기 위한 자리로, 파라미터는 항상 GAIN.
         """
         if not isinstance(percent, int) or isinstance(percent, bool) or not 0 <= percent <= 100:
-            self.log_error(f"set_gain_percent() : percent must be int 0~100, not sent {percent=}")
+            self.log_warn(f"set_gain_percent() : percent must be int 0~100, not sent {percent=}")
             return
         s_v = self.get_sv(index_device, index_input, index_output, LondonParam.GAIN)
         if not s_v:
@@ -613,7 +613,7 @@ class LondonController(CommonLogger):
                 return None
             return sv.to_bytes(2, "big", signed=True)
         except Exception as e:
-            self.log_error(f"get_sv() {e=}")
+            self.log_error(f"get_sv() : {e=}")
             return None
 
     def check_special_char(self, data: int) -> bool:
@@ -674,7 +674,7 @@ class LondonController(CommonLogger):
                 # ETX(0x03) 발견: 완전한 메시지 추출
                 message = self.buffer[1:end_index]
                 self.buffer = self.buffer[end_index + 1 :]
-                self.log_debug(f"Message extracted: {message.hex()} Remaining buffer: {self.buffer.hex()}")
+                self.log_debug(f"parse_buffer() : message extracted message={message.hex()} buffer={self.buffer.hex()}")
                 self.check_message_attempts = 0
                 # 이스케이프 시퀀스 복원: ESC + (문자+128) → 원본 문자
                 temp = bytearray(message)
@@ -762,7 +762,7 @@ class LondonController(CommonLogger):
     def set_gain_db(self, node_addr, index_device, index_input, index_output, index_param, value_db_float):
         # dB 값을 받아 범위 검증 후 장비 컨트롤 값으로 변환하여 설정
         if not self.check_vol_range(value_db_float):
-            self.log_error(f"set_gain_db() : value out of range {value_db_float=} but applying value anyway")
+            self.log_warn(f"set_gain_db() : value out of range {value_db_float=} but applying value anyway")
         self.set_gain(node_addr, index_device, index_input, index_output, index_param, self.convert_db_to_value(value_db_float))
 
     def set_gain_up(self, node_addr, index_device, index_input, index_output, index_param):

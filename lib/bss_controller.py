@@ -1,4 +1,4 @@
-# 마지막 수정일 : 20260713
+# 마지막 수정일 : 20261217
 """BSS Soundweb London 오디오 DSP 제어용 상위 래퍼 모듈.
 
 mojo 디바이스 드라이버(dv)가 노출하는 London DI 컴포넌트 트리를
@@ -36,26 +36,26 @@ class BssObserver:
     # 옵저버 추가
     def subscribe(self, observer):
         self._observers.append(observer)
-        self.owner.log_debug(f"BssObserver subscribe {observer=}")
+        self.owner.log_debug(f"subscribe() : {observer=}")
 
     # 옵저버 제거
     def unsubscribe(self, observer):
         try:
             self._observers.remove(observer)
-            self.owner.log_debug(f"BssObserver unsubscribe {observer=}")
+            self.owner.log_debug(f"unsubscribe() : {observer=}")
         except ValueError:
-            self.owner.log_warn(f"BssObserver unsubscribe : observer not found {observer=}")
+            self.owner.log_warn(f"unsubscribe() : observer not found {observer=}")
 
     # 모든 옵저버에게 알림
     def notify(self, *args, **kwargs):
-        self.owner.log_debug(f"BssObserver notify {args=} {kwargs=}")
+        self.owner.log_debug(f"notify() : {args=} {kwargs=}")
         for observer in list(self._observers):
             try:
                 observer(*args, **kwargs)
             except Exception as e:
                 from lib.utility import handler_loc
 
-                self.owner.log_error(f"BssObserver notify : observer error {handler_loc(observer)} {e=}")
+                self.owner.log_error(f"notify() : observer error {handler_loc(observer)} {e=}")
 
 
 class BssState:
@@ -74,34 +74,34 @@ class BssState:
 
     # 상태 가져오기
     def get_state(self, key):
-        self.owner.log_debug(f"BssState get_state() {key=} val={self._states.get(key, None)}")
+        self.owner.log_debug(f"get_state() : {key=} val={self._states.get(key, None)}")
         return self._states.get(key, None)
 
     # 상태 설정하고 변경 알림
     def set_state(self, key, val):
         self._states[key] = val
-        self.owner.log_debug(f"BssState set_state() {key=} {val=}")
+        self.owner.log_debug(f"set_state() : {key=} {val=}")
         # 상태 변경 시 등록된 모든 옵저버에 알림
         self._event.notify(key)
 
     def remove_state(self, key):
         """상태 캐시에서 key 제거 (없어도 조용히 넘어감)"""
-        self.owner.log_debug(f"BssState remove_state() {key=}")
+        self.owner.log_debug(f"remove_state() : {key=}")
         self._states.pop(key, None)
 
     # 상태 변경 강제 알림
     def override_notify(self, key):
-        self.owner.log_debug(f"BssState override_notify() {key=}")
+        self.owner.log_debug(f"override_notify() : {key=}")
         self._event.notify(key)
 
     # 옵저버 추가
     def subscribe(self, observer):
-        self.owner.log_debug(f"BssState subscribe() {observer=}")
+        self.owner.log_debug(f"subscribe() : {observer=}")
         self._event.subscribe(observer)
 
     # 옵저버 제거
     def unsubscribe(self, observer):
-        self.owner.log_debug(f"BssState unsubscribe() {observer=}")
+        self.owner.log_debug(f"unsubscribe() : {observer=}")
         self._event.unsubscribe(observer)
 
 
@@ -140,7 +140,7 @@ class BssController(CommonLogger):
             y = (x - x_min) * (y_max - y_min) / (x_max - x_min) + y_min
             return y
         except Exception as e:
-            self.log_error(f"db_to_tp() {e=}")
+            self.log_error(f"db_to_tp() : {e=}")
             return 0
 
     def tp_to_db(self, x):
@@ -154,7 +154,7 @@ class BssController(CommonLogger):
             y = (x - x_min) * (y_max - y_min) / (x_max - x_min) + y_min
             return y
         except Exception as e:
-            self.log_error(f"tp_to_db() {e=}")
+            self.log_error(f"tp_to_db() : {e=}")
             return self.MIN_VAL
 
     def init(self, *path_lists: Sequence[Union[list[str], tuple[str, ...]]]):
@@ -222,7 +222,7 @@ class BssController(CommonLogger):
         if not isinstance(path, tuple):
             self.log_error("get_state() : path must be composed of strings surrounded by tuple")
             raise TypeError
-        self.log_debug(f"get_state() {path=}")
+        self.log_debug(f"get_state() : {path=}")
         return self.states.get_state(path)
 
     def set_state(self, path: tuple[str, ...], new_value: Union[str, float]):
@@ -233,7 +233,7 @@ class BssController(CommonLogger):
                 # override
                 # self.states.set_state(path, new_value)
                 component.value = new_value
-                self.log_debug(f"set_state() {component=} {new_value=}")
+                self.log_debug(f"set_state() : {component=} {new_value=}")
 
     def _clamp_and_set(self, path, val: float):
         """값을 MIN/MAX 범위로 클램프한 뒤 상태 설정"""

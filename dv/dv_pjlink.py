@@ -1,4 +1,4 @@
-# 마지막 수정일 : 20260713
+# 마지막 수정일 : 20261217
 from lib.event_manager import EventManager
 from lib.network_manager import DEFAULT_TCP_CLIENT_RECONNECT_TIME, TcpClient
 from lib.scheduler import Scheduler
@@ -49,7 +49,7 @@ class PjLink(CommonLogger, EventManager):
     def parse_response(self, evt):
         data = evt.arguments.get("data", b"")
         if not data:
-            self.log_error(f"Received response has an invalid format. {evt=}")
+            self.log_warn(f"parse_response() : empty or invalid response {evt=}")
         else:
             try:
                 data_text = data.decode("utf-8")
@@ -77,7 +77,7 @@ class PjLink(CommonLogger, EventManager):
                         # emit: mute(value: bool)
                         self.emit("mute", value=self.mute)
                     except ValueError:
-                        self.log_error(f"Invalid video mute response: {res}")
+                        self.log_warn(f"parse_response() : invalid video mute response res={res}")
                 elif "%1LAMP=" in response:
                     try:
                         p = res.split()[0]
@@ -87,9 +87,9 @@ class PjLink(CommonLogger, EventManager):
                             # emit: lamp_time(value: int)
                             self.emit("lamp_time", value=self.lamp_time)
                     except ValueError:
-                        self.log_error(f"Invalid lamp time response: {res}")
+                        self.log_warn(f"parse_response() : invalid lamp time response res={res}")
             except (AttributeError, KeyError, UnicodeDecodeError) as e:
-                self.log_error(f"PJLink {self.name=} Error decoding data: {e}")
+                self.log_error(f"parse_response() : decode error {e=}")
 
     @handle_exception
     def set_power(self, value):

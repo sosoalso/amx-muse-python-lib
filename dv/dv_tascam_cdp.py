@@ -1,4 +1,4 @@
-# 마지막 수정일 : 20260713
+# 마지막 수정일 : 20261217
 from lib.event_manager import EventManager
 from lib.scheduler import Scheduler
 from lib.utility import CommonLogger
@@ -38,7 +38,7 @@ class TascamCdp(CommonLogger, EventManager):
     def send(self, msg):
         self.last_send_command = msg
         self.dv.send("\n" + msg + "\r")
-        self.log_debug(f"send() {msg=}")
+        self.log_debug(f"send() : {msg=}")
 
     @handle_exception
     def start_poll(self):
@@ -84,11 +84,11 @@ class TascamCdp(CommonLogger, EventManager):
         # emit: status(key: str, value: any)
         self.emit("status", key="playing", value=self.is_playing)
         if value:
-            self.log_debug(f"_set_playing() {self.is_playing=}")
+            self.log_debug(f"_set_playing() : {self.is_playing=}")
             # emit: play()
             self.emit("play")
         else:
-            self.log_debug(f"_set_playing() {self.is_playing=}")
+            self.log_debug(f"_set_playing() : {self.is_playing=}")
             # emit: stop()
             self.emit("stop")
 
@@ -108,7 +108,7 @@ class TascamCdp(CommonLogger, EventManager):
     def parse_response(self, evt):
         data = evt.arguments.get("data", b"")
         if not data:
-            self.log_error(f"parse_response() invalid response format {evt=}")
+            self.log_warn(f"parse_response() : empty or invalid response {evt=}")
             return
         try:
             data_text = data.decode("utf-8", errors="ignore")
@@ -119,12 +119,12 @@ class TascamCdp(CommonLogger, EventManager):
 
             if key == "D0":
                 val = part[-2:]
-                self.log_debug(f"parse_response() {data_text=} {key=} {part=} {val=}")
+                self.log_debug(f"parse_response() : {data_text=} {key=} {part=} {val=}")
                 if val == "11":
                     self._set_playing(True)
                 elif val == "10":
                     self._set_playing(False)
         except Exception as e:
-            self.log_error(f"parse_response() {e=}")
+            self.log_error(f"parse_response() : {e=}")
             # emit: error(value: str)
             self.emit("error", value=str(e))

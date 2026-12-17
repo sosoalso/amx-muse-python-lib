@@ -1,4 +1,4 @@
-# 마지막 수정일 : 20260713
+# 마지막 수정일 : 20261217
 from lib.event_manager import EventManager
 from lib.network_manager import DEFAULT_UDP_CLIENT_RECONNECT_TIME, UdpClient
 from lib.utility import CommonLogger, handle_exception
@@ -79,7 +79,7 @@ class AtemSwitcher(CommonLogger, EventManager):
     @handle_exception
     def _handle_dv_receive(self, evt):
         data = evt.arguments.get("data", b"")
-        self.log_debug(f"received {data}")
+        self.log_debug(f"_handle_dv_receive() : received {data=}")
         self.parse_data(data)
 
     @handle_exception
@@ -183,16 +183,16 @@ class AtemSwitcher(CommonLogger, EventManager):
                 if index_pointer + 2 > len_data:
                     break
                 command_length = (data[index_pointer] << 8) | data[index_pointer + 1]
-                self.log_debug(f"{index_pointer=} {len_data=} {counter=} {command_length=}")
+                self.log_debug(f"parse_packet() : {index_pointer=} {len_data=} {counter=} {command_length=}")
                 if command_length <= 8 or index_pointer + command_length > len_data:
                     break
                 if command_length > 8:
                     command_string = data[index_pointer + 4 : index_pointer + 4 + 4]
-                    self.log_debug(f"{command_length=} {command_string=}")
+                    self.log_debug(f"parse_packet() : {command_length=} {command_string=}")
                     decoded_command = command_string.decode(errors="ignore")
                     if decoded_command.find("PrgI") != -1 and command_length >= 12:
                         self.program_input = data[index_pointer + 10] << 8 | data[index_pointer + 11]
-                        self.log_debug(f"parse_packet() : Program Input: {self.program_input}")
+                        self.log_debug(f"parse_packet() : program_input={self.program_input}")
                         # emit: pgm_switched(program_input: int)
                         self.emit("pgm_switched", self.program_input)
                     elif decoded_command.find("PrvI") != -1 and command_length >= 12:
@@ -204,7 +204,7 @@ class AtemSwitcher(CommonLogger, EventManager):
                         aux_index = int(data[index_pointer + 8])
                         if 0 <= aux_index <= 7:
                             self.aux_inputs[aux_index] = data[index_pointer + 11] << 8 | data[index_pointer + 12]
-                            self.log_debug(f"parse_packet() : Aux Input {aux_index}: {self.aux_inputs[aux_index]}")
+                            self.log_debug(f"parse_packet() : {aux_index=} aux_input={self.aux_inputs[aux_index]}")
                             # emit: aux_switched(aux_input: int)
                             self.emit("aux_switched", self.aux_inputs[aux_index])
                     elif decoded_command.find("InPr") != -1:
@@ -221,7 +221,7 @@ class AtemSwitcher(CommonLogger, EventManager):
                 index_pointer += command_length
                 counter += 1
         except Exception as e:
-            self.log_error(f"parse_packet error.. {e=}")
+            self.log_error(f"parse_packet() : {e=}")
         finally:
             counter = 0
             index_pointer = 0
@@ -257,7 +257,7 @@ class AtemSwitcher(CommonLogger, EventManager):
             return
         self.clear_packet_buffer()
         self.return_package_length = 12 + 4 + 4 + len(command_string)
-        self.log_debug(f"prepare_command_packet() :     {self.return_package_length=}")
+        self.log_debug(f"prepare_command_packet() : {self.return_package_length=}")
         self.packet_buffer[12] = 0
         self.packet_buffer[13] = 4 + 4 + len(command_string)
         self.packet_buffer[16] = ord(command_string[0])
@@ -281,8 +281,8 @@ class AtemSwitcher(CommonLogger, EventManager):
 
     @handle_exception
     def debug_print(self, str_message, bytes_message):
-        self.log_debug(f"{str_message=} LENGTH: {len(bytes_message)}")
-        self.log_debug(f"Hex: {' '.join(f'{b:02x}' for b in bytes_message)}")
+        self.log_debug(f"debug_print() : {str_message=} length={len(bytes_message)}")
+        self.log_debug(f"debug_print() : hex={' '.join(f'{b:02x}' for b in bytes_message)}")
 
     def _is_valid_input_id(self, input_id):
         return isinstance(input_id, int) and 0 <= input_id <= self.ATEM_NO_INPUT
@@ -290,7 +290,7 @@ class AtemSwitcher(CommonLogger, EventManager):
     @handle_exception
     def set_program_input(self, input_id):
         if not self._is_valid_input_id(input_id):
-            self.log_error(f"set_program_input() : invalid {input_id=}")
+            self.log_warn(f"set_program_input() : invalid {input_id=}")
             return
         self.program_input = input_id
         self.prepare_command_packet("CPgI")
@@ -303,7 +303,7 @@ class AtemSwitcher(CommonLogger, EventManager):
     @handle_exception
     def set_preview_input(self, input_id):
         if not self._is_valid_input_id(input_id):
-            self.log_error(f"set_preview_input() : invalid {input_id=}")
+            self.log_warn(f"set_preview_input() : invalid {input_id=}")
             return
         self.prepare_command_packet("CPvI")
         self.packet_buffer[12 + 4 + 4 + 0] = 0
@@ -315,10 +315,10 @@ class AtemSwitcher(CommonLogger, EventManager):
     @handle_exception
     def set_aux_input(self, aux_index, input_id):
         if not (isinstance(aux_index, int) and 1 <= aux_index <= 8):
-            self.log_error(f"set_aux_input() : invalid {aux_index=}")
+            self.log_warn(f"set_aux_input() : invalid {aux_index=}")
             return
         if not self._is_valid_input_id(input_id):
-            self.log_error(f"set_aux_input() : invalid {input_id=}")
+            self.log_warn(f"set_aux_input() : invalid {input_id=}")
             return
         internal_aux_index = aux_index - 1
         self.aux_inputs[internal_aux_index] = input_id

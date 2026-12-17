@@ -95,7 +95,7 @@ class SCUiMixer(CommonLogger, EventManager):
         if v < 0 or v > 100:
             return
         f = float(v) / 100.0
-        self.log_debug(f"set_volume {address=} {v=} {f=}")
+        self.log_debug(f"set_volume() : {address=} {v=} {f=}")
         self.state[address + ".mix"] = v
         self.send_params(address + ".mix", f)
         self.emit(f"{address}.mix", value=v)
@@ -188,7 +188,7 @@ class SCUiMixer(CommonLogger, EventManager):
                 # ---------------------------------------------------------------------------- #
                 # 파싱 이벤트 발생
                 self.emit(f"{address}", value=self.state[address])
-                self.log_debug(f"parse_response {address=}, Value: {self.state[address]=}")
+                self.log_debug(f"parse_response() : {address=} {self.state[address]=}")
 
 
 ENUM_SCUI_INT_DB = {

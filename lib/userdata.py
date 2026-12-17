@@ -1,4 +1,4 @@
-# 마지막 수정일 : 20260713
+# 마지막 수정일 : 20261217
 """설정/상태를 JSON 파일로 영속화하는 모듈.
 
 Userdata: key-value 데이터를 프로젝트 폴더 옆 전용 폴더의 JSON 파일에 저장한다.
@@ -12,13 +12,15 @@ import os
 import threading
 import time
 
-from lib.utility import CommonLogger
+from lib.utility import CommonLogger, Logger
 
 _LIB_DIR = os.path.dirname(os.path.abspath(__file__))
 _SRC_DIR = os.path.dirname(_LIB_DIR)
 _BASE_DIR = os.path.dirname(_SRC_DIR)  # src/ → 프로젝트루트
 _PROGRAM_NAME = os.path.basename(_SRC_DIR)  # 프로젝트루트 폴더명
 _DEFAULT_FOLDER = f"{_PROGRAM_NAME}_userdata"  # e.g. "(2026_06)_HSW_KHNP_CRI_userdata"
+
+userdata_logger = Logger("userdata")
 
 
 class Userdata(CommonLogger):
@@ -148,7 +150,7 @@ class Var:
             with open(filepath, "w", encoding="UTF-8") as f:
                 json.dump(cls.as_dict(), f, ensure_ascii=False, indent=2)
         except OSError as e:
-            print(f"(ERROR) - userdata : Var.save_to_json() failed {filepath=} {e=}")
+            userdata_logger.log_error(f"Var.save_to_json() : failed {filepath=} {e=}")
 
     @classmethod
     def from_dict(cls, data):
@@ -157,7 +159,7 @@ class Var:
             if hasattr(cls, key):
                 setattr(cls, key, value)
             else:
-                print(f"( WARN) - userdata : Key {key} not found in {cls.__name__}.")
+                userdata_logger.log_warn(f"Var.from_dict() : key not found {key=} cls={cls.__name__}")
 
     @classmethod
     def load_from_json(cls, filepath):
@@ -167,6 +169,6 @@ class Var:
                 data = json.load(f)
             cls.from_dict(data)
         except OSError as e:
-            print(f"(ERROR) - userdata : Var.load_from_json() failed {filepath=} {e=}")
+            userdata_logger.log_error(f"Var.load_from_json() : failed {filepath=} {e=}")
         except json.JSONDecodeError as e:
-            print(f"(ERROR) - userdata : Var.load_from_json() invalid json {filepath=} {e=}")
+            userdata_logger.log_error(f"Var.load_from_json() : invalid json {filepath=} {e=}")

@@ -1,4 +1,4 @@
-# 마지막 수정일 : 20260713
+# 마지막 수정일 : 20261217
 """표준 라이브러리(urllib)만으로 만든 간단한 비동기 HTTP 클라이언트.
 모든 요청은 백그라운드 스레드에서 실행되어 제어 로직을 블로킹하지 않으며,
 결과/실패는 callback / error_callback 으로 전달된다.
@@ -11,12 +11,12 @@ import urllib.error
 import urllib.request
 from typing import Callable
 
-from lib.utility import CommonLogger, start_thread
+from lib.utility import Logger, start_thread
 
 DEFAULT_TIMEOUT = 1.0
 DEFAULT_JSON_HEADER = {"Content-Type": "application/json; charset=UTF-8"}
 # ---------------------------------------------------------------------------- #
-simple_url_requests_logger = CommonLogger()
+simple_url_requests_logger = Logger("simple_url_requests")
 
 
 # ---------------------------------------------------------------------------- #
@@ -36,7 +36,7 @@ def _run_callback(callback: Callable | None, *args):
     try:
         callback(*args)
     except Exception as e:
-        log_error(f"callback failed {e=}")
+        log_error(f"_run_callback() : callback failed {e=}")
 
 
 def _make_headers(header: dict | None = None, json_body=False):
@@ -63,7 +63,7 @@ def url_request(
     error_callback(예외) 를 호출한다.
     """
     method = method.upper()
-    log_debug(f"url_request() {method=} {url=} {header=} {body=} {callback=} {timeout=}")
+    log_debug(f"url_request() : {method=} {url=} {header=} {body=} {callback=} {timeout=}")
 
     def task():
         data = None
@@ -72,7 +72,7 @@ def url_request(
             try:
                 data = json.dumps(body).encode()
             except (TypeError, ValueError) as e:
-                log_error(f"url_request() json serialization failed {method=} {url=} {e=}")
+                log_error(f"url_request() : json serialization failed {method=} {url=} {e=}")
                 _run_callback(error_callback, e)
                 return
         req = urllib.request.Request(
@@ -93,7 +93,7 @@ def url_request(
                 else:
                     _run_callback(callback, raw)
         except (urllib.error.URLError, urllib.error.HTTPError, TimeoutError, OSError) as e:
-            log_error(f"url_request() {method=} {url=} {e=}")
+            log_error(f"url_request() : {method=} {url=} {e=}")
             _run_callback(error_callback, e)
 
     return start_thread(task)

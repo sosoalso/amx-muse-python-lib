@@ -1,4 +1,4 @@
-# 마지막 수정일 : 20260713
+# 마지막 수정일 : 20261217
 """MUSE 컨트롤러 내장 포트(idevice) 초기화/제어 헬퍼.
 
 dv 는 context.devices.get("idevice") 로 얻은 컨트롤러의 시리얼/IO/IR 포트 배열 원소다.
@@ -10,11 +10,13 @@ relay_* 함수는 idevice 전용이 아니라 ".state" boolean 파라미터를 �
 현재 mojo/__init__.pyi 기준으로는 이 프로젝트의 idevice 자체에는 relay 배열이 없다.
 """
 
-from lib.utility import handle_exception
+from lib.utility import Logger, handle_exception
+
+idevice_logger = Logger("idevice")
 
 
 def log_error(message):
-    print(f"mojo_idevice (ERROR) -- {message}")
+    idevice_logger.log_error(message)
 
 
 # ---------------------------------------------------------------------------- #

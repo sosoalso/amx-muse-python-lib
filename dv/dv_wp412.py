@@ -1,4 +1,4 @@
-# 마지막 수정일 : 20260713
+# 마지막 수정일 : 20261217
 # WP-412 4x2 HDMI 매트릭스 (TCP 포트 23, 시리얼)
 import re
 
@@ -36,23 +36,23 @@ class Wp412(CommonLogger, EventManager):
     def _parse(self, evt):
         data = evt.arguments.get("data", b"")
         if not data:
-            self.log_error(f"Received response is in an invalid format. {evt=}")
+            self.log_warn(f"_parse() : empty or invalid response {evt=}")
             return
 
         try:
             self._buf += data.decode("utf-8", "ignore")
         except (AttributeError, UnicodeDecodeError) as e:
-            self.log_error(f"_parse() decode error {e=}")
+            self.log_error(f"_parse() : decode error {e=}")
             return
 
-        self.log_debug(f"_parse() buf={self._buf!r}")
+        self.log_debug(f"_parse() : buf={self._buf!r}")
 
         while True:
             line = self._next_line()
             if line is None:
                 return
 
-            self.log_debug(f"_parse() line={line!r}")
+            self.log_debug(f"_parse() : line={line!r}")
 
             m = re.match(r"set switch video from input (\d+) for output (\d+)", line)
             if m:

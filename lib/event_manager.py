@@ -1,4 +1,4 @@
-# 마지막 수정일 : 20260713
+# 마지막 수정일 : 20261217
 """이벤트 이름 → 핸들러 리스트를 관리하는 pub/sub 모듈.
 장치 드라이버나 매니저 클래스(MicManager 등)가 상속하거나 인스턴스로 만들어,
 상태 변화가 생기면 emit() 으로 구독자들에게 알리는 용도로 쓴다.
@@ -8,10 +8,10 @@ on() 으로 구독, off() 로 해제, emit() 으로 발행하는 단순한 구�
 import functools
 import threading
 
-from lib.utility import CommonLogger, handler_loc
+from lib.utility import Logger, handler_loc
 
 # ---------------------------------------------------------------------------- #
-event_manager_logger = CommonLogger()
+event_manager_logger = Logger("event_manager")
 
 
 # ---------------------------------------------------------------------------- #
@@ -51,9 +51,9 @@ class EventManager:
                 if action not in self.actions:
                     self.actions[action] = []
                 else:
-                    log_warn(f"add_event_action() -- event already exists {action=}")
+                    log_warn(f"add_event_action() : event already exists {action=}")
         except Exception as e:
-            log_error(f"add_event_action() {action=} -- {e=}")
+            log_error(f"add_event_action() : {action=} {e=}")
 
     def remove_event_action(self, action):
         """이벤트 이름을 통째로 제거한다. 등록돼 있던 핸들러들도 함께 사라진다."""
@@ -61,7 +61,7 @@ class EventManager:
             with self._event_lock:
                 del self.actions[action]
         except Exception as e:
-            log_error(f"remove_event_action() {action=} {e=}")
+            log_error(f"remove_event_action() : {action=} {e=}")
 
     # ---------------------------------------------------------------------------- #
     def on(self, action, handler, unique=False):
@@ -72,15 +72,15 @@ class EventManager:
         try:
             with self._event_lock:
                 if action not in self.actions:
-                    log_debug(f"on() -- event does not exist, adding {action=}")
+                    log_debug(f"on() : event does not exist, adding {action=}")
                     self.actions[action] = []
                 if unique and handler in self.actions[action]:
-                    log_warn(f"on() -- handler already exists {action=} handler={handler_loc(handler)}")
+                    log_warn(f"on() : handler already exists {action=} handler={handler_loc(handler)}")
                     return
                 self.actions[action].append(handler)
-            log_debug(f"on() {action=} handler={handler_loc(handler)}")
+            log_debug(f"on() : {action=} handler={handler_loc(handler)}")
         except Exception as e:
-            log_error(f"on() {action=} handler={handler_loc(handler)} {e=}")
+            log_error(f"on() : {action=} handler={handler_loc(handler)} {e=}")
 
     # ---------------------------------------------------------------------------- #
     def on_unique(self, action, handler):
@@ -107,7 +107,7 @@ class EventManager:
             with self._event_lock:
                 self.actions[action].remove(handler)
         except Exception as e:
-            log_error(f"off() {action=} handler={handler_loc(handler)} {e=}")
+            log_error(f"off() : {action=} handler={handler_loc(handler)} {e=}")
 
     # ---------------------------------------------------------------------------- #
     def emit(self, action, *args, **kwargs):
@@ -118,18 +118,18 @@ class EventManager:
         try:
             with self._event_lock:
                 if action not in self.actions:
-                    log_info(f"emit() -- event does not exist {action=}")
+                    log_debug(f"emit() : event does not exist {action=}")
                     return
                 # 핸들러 목록을 스냅샷으로 복사 → 호출 도중 on/off 로 목록이 바뀌어도 안전
                 handlers = list(self.actions[action])
-            log_debug(f"emit() {action=} {args=} {kwargs=}")
+            log_debug(f"emit() : {action=} {args=} {kwargs=}")
             for handler in handlers:
                 try:
                     handler(*args, **kwargs)
                 except Exception as e:
-                    log_error(f"emit() {action=} handler={handler_loc(handler)} {e=}")
+                    log_error(f"emit() : {action=} handler={handler_loc(handler)} {e=}")
         except Exception as e:
-            log_error(f"emit() {action=} {e=}")
+            log_error(f"emit() : {action=} {e=}")
             raise
 
     # ---------------------------------------------------------------------------- #

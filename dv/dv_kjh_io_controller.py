@@ -34,7 +34,7 @@ class KjhIoControllerBase(CommonLogger, EventManager):
 
     # ---------------------------------------------------------------------------- #
     def query_all_out(self):
-        self.log_info("query_all_out")
+        self.log_info("query_all_out()")
         for idx, device_index in enumerate(self.device_index_list):
             self.poll.set_timeout(1.0 + idx, lambda device_index=device_index: self.cmd_get_all_out(device_index))
 
@@ -56,11 +56,11 @@ class KjhIoControllerBase(CommonLogger, EventManager):
         msg = data.decode("ascii", errors="ignore").strip()
         if not msg:
             return
-        self.log_debug(f"{msg=}")
+        self.log_debug(f"handle_receive() : {msg=}")
         if msg.lower().startswith("trigger mode"):
             _, _, mode_raw = msg.partition(":")
             mode = mode_raw.strip().lower()
-            self.log_debug(f"{mode=}")
+            self.log_debug(f"handle_receive() : {mode=}")
             if mode in ("trigger", "toggle"):
                 self.mode = mode
                 if self.mode == "toggle":
@@ -89,7 +89,7 @@ class KjhIoControllerBase(CommonLogger, EventManager):
             elif msg.startswith("out,"):
                 parts = msg.split(",")
                 if len(parts) == 3:
-                    self.log_debug(f"{parts[0]=} {parts[1]=} {parts[2]=}")
+                    self.log_debug(f"dispatch_msg() : {parts[0]=} {parts[1]=} {parts[2]=}")
                     for idx, value in enumerate(parts[2]):
                         if value == "1":
                             self.state_out[device_index][idx] = True
@@ -120,7 +120,7 @@ class KjhIoControllerBase(CommonLogger, EventManager):
             if msg.startswith("out,") or msg.startswith("output_ch,"):
                 parts = msg.split(",")
                 if len(parts) == 4:
-                    self.log_debug(f"{parts[0]=} {parts[1]=} {parts[2]=} {parts[3]=}")
+                    self.log_debug(f"dispatch_msg() : {parts[0]=} {parts[1]=} {parts[2]=} {parts[3]=}")
                     idx = int(parts[2]) - 1
                     value = parts[3]
                     if value == "1":

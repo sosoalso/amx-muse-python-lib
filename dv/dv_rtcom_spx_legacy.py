@@ -1,4 +1,4 @@
-# 마지막 수정일 : 20260713
+# 마지막 수정일 : 20261217
 """RTCOM SPX 시리즈 HDMI 매트릭스 스위처 제어 - 구식(vol.1) ASCII 커맨드 프로토콜.
 
 매뉴얼 § 6 Control Command vol.1 기준. RS-232 또는 TCP/IP(Telnet, 기본 23번 포트) 로 통신하며,
@@ -95,12 +95,12 @@ class RtcomSpxLegacy(CommonLogger, EventManager):
     def parse_response(self, evt):
         data = evt.arguments.get("data", b"")
         if not data:
-            self.log_error(f"parse_response() : {evt=}")
+            self.log_warn(f"parse_response() : empty or invalid response {evt=}")
             return
         try:
             self._buf += data.decode("utf-8", "ignore")
         except (AttributeError, UnicodeDecodeError) as e:
-            self.log_error(f"parse_response() decode error {e=}")
+            self.log_error(f"parse_response() : decode error {e=}")
             return
         self.log_debug(f"parse_response() : buf={self._buf!r}")
         while True:

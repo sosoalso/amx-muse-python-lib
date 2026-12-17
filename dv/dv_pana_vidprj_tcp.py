@@ -1,4 +1,4 @@
-# 마지막 수정일 : 20260713
+# 마지막 수정일 : 20261217
 from lib.event_manager import EventManager
 from lib.network_manager import DEFAULT_TCP_CLIENT_RECONNECT_TIME, TcpClient
 from lib.scheduler import Scheduler
@@ -46,7 +46,7 @@ class PanaVidprjTcp(CommonLogger, EventManager):
     def parse_response(self, evt):
         data = evt.arguments.get("data", b"")
         if not data:
-            self.log_error(f"Received response has an invalid format. {evt=}")
+            self.log_warn(f"parse_response() : empty or invalid response {evt=}")
         else:
             try:
                 data_text = data.decode("utf-8")

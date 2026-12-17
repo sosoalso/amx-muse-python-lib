@@ -1,4 +1,4 @@
-# 마지막 수정일 : 20260713
+# 마지막 수정일 : 20261217
 from lib.event_manager import EventManager
 from lib.scheduler import Scheduler
 from lib.utility import CommonLogger, handle_exception
@@ -39,14 +39,14 @@ class EikiVidprj(CommonLogger, EventManager):
     def parse_response(self, evt):
         data = evt.arguments.get("data", b"")
         if not data:
-            self.log_error(f"Received response is in an invalid format. {evt=}")
+            self.log_warn(f"parse_response() : empty or invalid response {evt=}")
         else:
             try:
                 data_text = data.decode("utf-8")
                 response = data_text.splitlines()[0]
-                self.log_debug(f"parse_response() {response=}")
+                self.log_debug(f"parse_response() : {response=}")
                 if "CR0" == self.last_send_command:
-                    self.log_debug(f"parse_response() {self.last_send_command=} power? {response=}")
+                    self.log_debug(f"parse_response() : {self.last_send_command=} power? {response=}")
                     if "00" == response:
                         self.power = True
                     elif "80" == response:
@@ -56,7 +56,7 @@ class EikiVidprj(CommonLogger, EventManager):
                     self.trigger_event("power", value=self.power)
                 self.last_send_command = ""
             except (AttributeError, KeyError, UnicodeDecodeError) as e:
-                self.log_error(f"Error decoding data {e=}")
+                self.log_error(f"parse_response() : {e=}")
 
     @handle_exception
     def set_power(self, value):

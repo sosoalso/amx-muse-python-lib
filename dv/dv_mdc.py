@@ -1,4 +1,4 @@
-# 마지막 수정일 : 20260901
+# 마지막 수정일 : 20261217
 from lib.event_manager import EventManager
 from lib.utility import CommonLogger, handle_exception
 
@@ -45,13 +45,13 @@ class Mdc(CommonLogger, EventManager):
     @handle_exception
     def send(self, cmd, data=None, id_all=False):
         msg = self._build_command(cmd, data, id_all=id_all)
-        self.log_debug(f"send() msg={msg.hex(' ')}")
+        self.log_debug(f"send() : msg={msg.hex(' ')}")
         self.dv.send(msg)
 
     def _get_next_message(self):
         while self.buffer and self.buffer[0] != self.HEADER:
             dropped = self.buffer.pop(0)
-            self.log_debug(f"_get_next_message() dropped stray byte {dropped:02x}")
+            self.log_warn(f"_get_next_message() : dropped stray byte {dropped:02x}")
 
         # packet: HEADER(1) + CMD(1) + ID(1) + LENGTH(1) + data(LENGTH) + CHKSUM(1)
         if len(self.buffer) < 4:
@@ -75,33 +75,33 @@ class Mdc(CommonLogger, EventManager):
         if isinstance(data, str):
             data = data.encode("latin-1")
         if not data:
-            self.log_error(f"Received response is in an invalid format. {evt=}")
+            self.log_warn(f"parse_response() : empty or invalid response {evt=}")
             return
 
         self.buffer += data
-        self.log_debug(f"parse_response() received={bytes(data).hex(' ')} buffer={self.buffer.hex(' ')}")
+        self.log_debug(f"parse_response() : received={bytes(data).hex(' ')} buffer={self.buffer.hex(' ')}")
 
         while True:
             message = self._get_next_message()
             if message is None:
                 return
 
-            self.log_debug(f"parse_response() message={message.hex(' ')}")
+            self.log_debug(f"parse_response() : message={message.hex(' ')}")
 
             if len(message) < 8:
-                self.log_error(f"parse_response() message too short message={message.hex(' ')}")
+                self.log_warn(f"parse_response() : message too short message={message.hex(' ')}")
                 continue
 
             if not self._is_valid_checksum(message):
-                self.log_error(f"parse_response() invalid checksum message={message.hex(' ')}")
+                self.log_warn(f"parse_response() : invalid checksum message={message.hex(' ')}")
                 continue
 
             if message[1] != self.RESPONSE_CMD:
-                self.log_debug(f"parse_response() not a response frame, ignored message={message.hex(' ')}")
+                self.log_debug(f"parse_response() : not a response frame, ignored message={message.hex(' ')}")
                 continue
 
             if message[4] != self.ACK:
-                self.log_error(f"parse_response() NAK received message={message.hex(' ')}")
+                self.log_warn(f"parse_response() : NAK received message={message.hex(' ')}")
                 continue
 
             r_cmd = message[5]

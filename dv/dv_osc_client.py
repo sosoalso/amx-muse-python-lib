@@ -1,4 +1,4 @@
-# 마지막 수정일 : 20260713
+# 마지막 수정일 : 20261217
 # import os
 # import struct
 # import sys
@@ -123,7 +123,7 @@ class OscClient(CommonLogger, EventManager):
     @handle_exception
     def handle_receive(self, datagram):
         parsed_osc_message = OscMessage(datagram)
-        self.log_debug(f"{parsed_osc_message.address=}, {parsed_osc_message.params=}")
+        self.log_debug(f"handle_receive() : {parsed_osc_message.address=}, {parsed_osc_message.params=}")
         self.emit(parsed_osc_message.address, params=parsed_osc_message.params)
 
     @handle_exception
@@ -137,4 +137,4 @@ class OscClient(CommonLogger, EventManager):
         builder.add_arg(arg_value=value, arg_type=value_type if value_type else None)
         message = builder.build()
         self.dv.send(message.dgram)
-        self.log_debug(f"{message.dgram=}")
+        self.log_debug(f"send() : {message.dgram=}")

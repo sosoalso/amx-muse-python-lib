@@ -1,4 +1,4 @@
-# 마지막 수정일 : 20260713
+# 마지막 수정일 : 20261217
 import json
 
 from lib.event_manager import EventManager
@@ -90,7 +90,7 @@ class DCernoCur(CommonLogger, EventManager):
         packet_id = self._next_packet_id()
         payload = body or ""
         msg = f"\x0202:{packet_type}{packet_id:04d}02{qos}O00000C00000000000000:{payload}\x03"
-        self.log_debug(f"_send_packet() {msg=}")
+        self.log_debug(f"_send_packet() : {msg=}")
         self.dv.send(msg)
 
     def _next_packet_id(self) -> int:
@@ -119,7 +119,7 @@ class DCernoCur(CommonLogger, EventManager):
 
     def _parse_packet(self, packet: bytes):
         text = packet.decode("utf-8", errors="ignore")
-        self.log_debug(f"_parse_packet() {text=}")
+        self.log_debug(f"_parse_packet() : {text=}")
 
         try:
             _, header, body = text.split(":", 2)
@@ -140,7 +140,7 @@ class DCernoCur(CommonLogger, EventManager):
         except json.JSONDecodeError as e:
             # 큰 응답(예: gunits)은 장비가 같은 packet_id로 여러 프레임에 나눠 보낼 수 있어서, 파싱 실패 시 (불완전한 JSON 코드가 들어올 테니 JSONDecodeError 발생) 다음 프레임과 이어붙여 재시도한다.
             self._pending_bodies[packet_key] = full_body
-            self.log_debug(f"_parse_packet() incomplete json, waiting for more data {packet_key=} {e=}")
+            self.log_debug(f"_parse_packet() : incomplete json, waiting for more data {packet_key=} {e=}")
             return
 
         name = payload.get("nam")

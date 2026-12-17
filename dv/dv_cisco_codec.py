@@ -1,4 +1,4 @@
-# 마지막 수정일 : 20260713
+# 마지막 수정일 : 20261217
 # Cisco 코덱 - xCommand 프로토콜 (Serial RS-232, 115200 baud)
 from lib.event_manager import EventManager
 from lib.utility import CommonLogger, handle_exception
@@ -32,13 +32,13 @@ class CiscoCodec(CommonLogger, EventManager):
 
     def _send(self, cmd: str):
         self.dv.send(f"{cmd}\r\n".encode())
-        self.log_debug(f"_send {cmd=}")
+        self.log_debug(f"_send() : {cmd=}")
 
     @handle_exception
     def _on_receive(self, evt):
         data = evt.arguments.get("data", b"")
         msg = data.decode("utf-8", errors="ignore") if isinstance(data, bytes) else str(data)
-        self.log_debug(f"_on_receive {msg=}")
+        self.log_debug(f"_on_receive() : {msg=}")
         # 통화 상태
         if "*e CallSuccessful" in msg:
             self.is_in_call = True
@@ -88,12 +88,12 @@ class CiscoCodec(CommonLogger, EventManager):
     @handle_exception
     def append_dial(self, char: str):
         self.dial += char
-        self.log_debug(f"append_dial() {char=} dial={self.dial!r}")
+        self.log_debug(f"append_dial() : {char=} dial={self.dial!r}")
 
     @handle_exception
     def backspace_dial(self):
         self.dial = self.dial[:-1]
-        self.log_debug(f"backspace_dial() dial={self.dial!r}")
+        self.log_debug(f"backspace_dial() : dial={self.dial!r}")
 
     @handle_exception
     def clear_dial(self):
@@ -105,13 +105,13 @@ class CiscoCodec(CommonLogger, EventManager):
 
     @handle_exception
     def call_dial(self):
-        self.log_debug(f"call_dial() dial={self.dial!r}")
+        self.log_debug(f"call_dial() : dial={self.dial!r}")
         if self.dial:
             self._send(f"xCommand Dial Number: {self.dial}")
 
     @handle_exception
     def call_accept(self):
-        self.log_debug(f"call_accept() {self._incoming_call_id=}")
+        self.log_debug(f"call_accept() : {self._incoming_call_id=}")
         if self._incoming_call_id is not None:
             self._send(f"xCommand Call Accept CallId: {self._incoming_call_id}")
         else:
@@ -119,7 +119,7 @@ class CiscoCodec(CommonLogger, EventManager):
 
     @handle_exception
     def call_reject(self):
-        self.log_debug(f"call_reject() {self._incoming_call_id=}")
+        self.log_debug(f"call_reject() : {self._incoming_call_id=}")
         if self._incoming_call_id is not None:
             self._send(f"xCommand Call Reject CallId: {self._incoming_call_id}")
         else:
@@ -135,7 +135,7 @@ class CiscoCodec(CommonLogger, EventManager):
 
     @handle_exception
     def send_dtmf(self, char: str):
-        self.log_debug(f"send_dtmf() {char=}")
+        self.log_debug(f"send_dtmf() : {char=}")
         self._send(f"xCommand Call DTMFSend DTMFString: {char}")
 
     # ---------------------------------------------------------------------------- #
@@ -143,15 +143,15 @@ class CiscoCodec(CommonLogger, EventManager):
 
     @handle_exception
     def set_selfview(self, enable: bool):
-        self.log_debug(f"set_selfview() {enable=}")
+        self.log_debug(f"set_selfview() : {enable=}")
         self._send(f"xCommand Video Selfview Set Mode: {'On' if enable else 'Off'}")
 
     @handle_exception
     def set_selfview_fullscreen(self, enable: bool):
-        self.log_debug(f"set_selfview_fullscreen() {enable=}")
+        self.log_debug(f"set_selfview_fullscreen() : {enable=}")
         self._send(f"xCommand Video Selfview Set FullscreenMode: {'On' if enable else 'Off'}")
 
     @handle_exception
     def set_presentation(self, enable: bool):
-        self.log_debug(f"set_presentation() {enable=}")
+        self.log_debug(f"set_presentation() : {enable=}")
         self._send(f"xCommand Presentation {'Start' if enable else 'Stop'}")

@@ -1,4 +1,4 @@
-# 마지막 수정일 : 20260713
+# 마지막 수정일 : 20261217
 """터치패널 원시 이벤트를 push/release/hold/repeat 등의 액션으로 가공하는 계층.
 
 ButtonHandler: 버튼의 눌림/뗌 이벤트를 받아 push, release, hold(길게 누름),
@@ -9,10 +9,10 @@ LevelHandler: 레벨(슬라이더 등) 값 변화를 debounce 처리해 level �
 import threading
 
 from lib.event_manager import EventManager
-from lib.utility import CommonLogger, debounce, start_thread
+from lib.utility import Logger, debounce, start_thread
 
 # ---------------------------------------------------------------------------- #
-button_handler_logger = CommonLogger()
+button_handler_logger = Logger("button_handler")
 # ---------------------------------------------------------------------------- #
 
 
@@ -118,14 +118,14 @@ class ButtonHandler(EventManager):
                     raise ValueError("must be in the range 0.1 <= repeat_interval <= 3.0")
                 self.repeat_interval = repeat_interval
             else:
-                log_error(f"on() unknown {action=}")
+                log_warn(f"on() : unknown {action=}")
                 return
             if a is not None:
                 super().on(a, handler)
         except ValueError as e:
-            log_error(f"on() {action=} : {e=}")
+            log_error(f"on() : {action=} {e=}")
         except Exception as e:
-            log_error(f"on() {action=} {e=}")
+            log_error(f"on() : {action=} {e=}")
 
     def handle_event(self, evt):
         """터치패널 원시 버튼 이벤트 진입점. evt.value 참이면 push, 거짓이면 release 처리.

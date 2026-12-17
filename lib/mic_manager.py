@@ -1,4 +1,4 @@
-# 마지막 수정일 : 20260713
+# 마지막 수정일 : 20261217
 """회의실 마이크 상태 관리 모듈.
 
 DSP/회의 마이크 시스템에서 마이크 on/off 를 통지받아 켜진 순서를 추적하고,
@@ -49,11 +49,11 @@ class MicManager(CommonLogger, EventManager):
 
     # ---------------------------------------------------------------------------- #
     def set_vip_mic(self, mic_index):
-        self.log_debug(f"set_vip_mic() {mic_index=}")
+        self.log_debug(f"set_vip_mic() : {mic_index=}")
         self.vip_mics.add(mic_index)
 
     def unset_vip_mic(self, mic_index):
-        self.log_debug(f"unset_vip_mic() {mic_index=}")
+        self.log_debug(f"unset_vip_mic() : {mic_index=}")
         self.vip_mics.discard(mic_index)
 
     def is_vip_mic(self, mic_index):
@@ -61,7 +61,7 @@ class MicManager(CommonLogger, EventManager):
 
     def set_max_mics(self, max_mics):
         """최대 동시 마이크 개수 변경. 부수효과: 켜짐 상태 전체 초기화 + mic_all_off 발생."""
-        self.log_debug(f"set_max_mics() {max_mics=}")
+        self.log_debug(f"set_max_mics() : {max_mics=}")
         self.max_mics = max_mics
         self.last_on_mics.clear()
         # emit: mic_all_off()
@@ -77,7 +77,7 @@ class MicManager(CommonLogger, EventManager):
         이미 켜져 있고 이미 가장 최근 상태면 아무 것도 하지 않는다 (notify_mic_off 의
         idempotency guard와 대칭 - 장비 쪽에서 되돌아오는 echo 성 재통지에 안전하게 대비).
         """
-        self.log_debug(f"notify_mic_on() {mic_index=}")
+        self.log_debug(f"notify_mic_on() : {mic_index=}")
         if self.last_on_mics and self.last_on_mics[-1] == mic_index:
             return
         # 이미 켜져 있던 마이크면 리스트에서 빼고 다시 넣어 "가장 최근" 위치로 갱신
@@ -102,7 +102,7 @@ class MicManager(CommonLogger, EventManager):
         mic_off 이벤트 후 남은 마이크가 있으면 last_mic_on(가장 최근 마이크)을,
         하나도 없으면 mic_all_off 를 발생시킨다. 추적 중이 아닌 마이크는 무시.
         """
-        self.log_debug(f"notify_mic_off() {mic_index=}")
+        self.log_debug(f"notify_mic_off() : {mic_index=}")
         if mic_index not in self.last_on_mics:
             return
         self.last_on_mics.remove(mic_index)

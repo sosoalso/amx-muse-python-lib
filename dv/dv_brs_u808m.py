@@ -1,4 +1,4 @@
-# 마지막 수정일 : 20260713
+# 마지막 수정일 : 20261217
 from lib.event_manager import EventManager
 from lib.utility import CommonLogger, handle_exception
 
@@ -29,7 +29,7 @@ class BrsU808m(CommonLogger, EventManager):
 
     @handle_exception
     def set_route(self, idx_in, idx_out):
-        self.log_info(f"set_route() {idx_in=} {idx_out=}")
+        self.log_info(f"set_route() : {idx_in=} {idx_out=}")
         if idx_in < 1 or idx_in > 8 or idx_out < 1 or idx_out > 8:
             return
         if self.routes.get(idx_out, 0) == idx_in:
@@ -43,7 +43,7 @@ class BrsU808m(CommonLogger, EventManager):
 
     @handle_exception
     def set_routes(self, idx_in, idx_outs):
-        self.log_info(f"set_routes()     {idx_in=} {idx_outs=}")
+        self.log_info(f"set_routes() : {idx_in=} {idx_outs=}")
         if idx_in < 1 or idx_in > 8 or not all(1 <= idx_out <= 8 for idx_out in idx_outs):
             return
         flag_in = idx_in - 1

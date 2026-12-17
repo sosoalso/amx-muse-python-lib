@@ -1,4 +1,4 @@
-# 마지막 수정일 : 20260713
+# 마지막 수정일 : 20261217
 """RTCOM SPX 시리즈 (M810 / M1620 / M3236 / M2472 / M24120) HDMI 2.0 4K 매트릭스 스위처 제어.
 
 TCP/IP (Telnet, 기본 23번 포트) ASCII 커맨드 프로토콜 기준 (매뉴얼 § 7 Control Command vol.2).
@@ -58,7 +58,7 @@ class RtcomSpx(CommonLogger, EventManager):
     @handle_exception
     def _send(self, cmd: str):
         self.dv.send(f"{cmd}!\r\n".encode())
-        self.log_debug(f"_send() : cmd={cmd}!")
+        self.log_debug(f"_send() : cmd={cmd}")
 
     @handle_exception
     def get_route_value(self, output_id) -> int:
@@ -68,12 +68,12 @@ class RtcomSpx(CommonLogger, EventManager):
     def parse_response(self, evt):
         data = evt.arguments.get("data", b"")
         if not data:
-            self.log_error(f"parse_response() : {evt=}")
+            self.log_warn(f"parse_response() : empty or invalid response {evt=}")
             return
         try:
             self._buf += data.decode("utf-8", "ignore")
         except (AttributeError, UnicodeDecodeError) as e:
-            self.log_error(f"parse_response() decode error {e=}")
+            self.log_error(f"parse_response() : decode error {e=}")
             return
         self.log_debug(f"parse_response() : buf={self._buf!r}")
         while True:

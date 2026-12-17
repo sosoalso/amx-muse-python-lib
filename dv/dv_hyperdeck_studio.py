@@ -1,4 +1,4 @@
-# 마지막 수정일 : 20260713
+# 마지막 수정일 : 20261217
 from lib.event_manager import EventManager
 from lib.network_manager import DEFAULT_TCP_CLIENT_RECONNECT_TIME, TcpClient
 from lib.utility import CommonLogger, handle_exception
@@ -85,7 +85,7 @@ class HyperdeckStudio(CommonLogger, EventManager):
             if not data:
                 return
             data_text = data.decode("utf-8")
-            self.log_debug(f"parse_response() {data_text=}")
+            self.log_debug(f"parse_response() : {data_text=}")
             while "\r\n" in data_text:
                 response = data_text.split("\r\n", 1)[0]
                 data_text = data_text.split("\r\n", 1)[1]  # 처리한 줄 제거
@@ -129,4 +129,4 @@ class HyperdeckStudio(CommonLogger, EventManager):
                 elif response.startswith("video format: "):
                     self.video_format = response[14:].strip()
         except (AttributeError, KeyError, UnicodeDecodeError) as e:
-            self.log_error(f"Error decoding data: {e}")
+            self.log_error(f"parse_response() : {e=}")
