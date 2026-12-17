@@ -1,4 +1,4 @@
-# 마지막 수정일 : 20260713
+# 마지막 수정일 : 20261217
 import json
 
 from lib.event_manager import EventManager
@@ -36,7 +36,7 @@ class NovastarH9(CommonLogger, EventManager):
     def _on_receive(self, evt):
         data = evt.arguments.get("data", b"")
         if not data:
-            self.log_error(f"_on_receive() : {evt=}")
+            self.log_warn(f"_on_receive() : empty or invalid response {evt=}")
             return
         self.log_debug(f"_on_receive() : {data=}")
         # emit: received(data: bytes)
@@ -51,6 +51,28 @@ class NovastarH9(CommonLogger, EventManager):
         """프리셋 불러오기 (presetId는 0-based)"""
         self.log_debug(f"recall_preset() : {self.device_id=} {screen_id=} {preset_id=}")
         cmd = [{"cmd": "W0605", "deviceId": self.device_id, "screenId": screen_id, "presetId": preset_id}]
+        self._send(cmd)
+
+    # ------------------------------------------------------------------ #
+    # INFO - Adjust Screen Brightness (LED 4K 송출카드로 구성된 스크린 전용)
+    # cmd: W0410
+    # ------------------------------------------------------------------ #
+    @handle_exception
+    def set_brightness(self, screen_id, brightness: int):
+        """스크린 밝기 설정 (0~100). 재부팅 시 유지하려면 save_brightness() 사용"""
+        self.log_debug(f"set_brightness() : {screen_id=} {brightness=}")
+        cmd = [{"cmd": "W0410", "deviceId": self.device_id, "screenId": screen_id, "brightness": brightness}]
+        self._send(cmd)
+
+    # ------------------------------------------------------------------ #
+    # INFO - Save Screen Brightness (LED 4K 송출카드로 구성된 스크린 전용)
+    # cmd: W0417
+    # ------------------------------------------------------------------ #
+    @handle_exception
+    def save_brightness(self, screen_id, brightness: int):
+        """스크린 밝기 저장 (0~100)"""
+        self.log_debug(f"save_brightness() : {screen_id=} {brightness=}")
+        cmd = [{"cmd": "W0417", "deviceId": self.device_id, "screenId": screen_id, "brightness": brightness}]
         self._send(cmd)
 
     # ------------------------------------------------------------------ #

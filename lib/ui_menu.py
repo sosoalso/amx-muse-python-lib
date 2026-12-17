@@ -1,4 +1,4 @@
-# 마지막 수정일 : 20260713
+# 마지막 수정일 : 20261217
 """터치패널 메뉴 내비게이션 모듈.
 
 터치패널 포트 1의 버튼으로 페이지 전환(버튼 1~9 → 페이지 "01"~"09")과
@@ -10,14 +10,15 @@
 from lib.button import add_button
 from lib.tp import (
     tp_hide_all_popup,
+    tp_set_button,
     tp_set_button_in_range,
     tp_set_page,
     tp_show_popup,
 )
-from lib.utility import CommonLogger, handle_exception
+from lib.utility import Logger, handle_exception
 
 # ---------------------------------------------------------------------------- #
-ui_menu_logger = CommonLogger()
+ui_menu_logger = Logger("ui_menu")
 # ---------------------------------------------------------------------------- #
 
 
@@ -66,11 +67,11 @@ class UiMenu:
         """페이지 전환. 열려 있던 메뉴 팝업을 모두 닫고 "01"~"09" 페이지로 이동한다."""
         # 페이지 인덱스는 정수여야 함
         if not isinstance(index_page, int):
-            log_error("show_page() -- index_page must be an integer.")
+            log_error("show_page() : index_page must be an integer.")
             raise ValueError
         # 페이지 인덱스는 1 ~ 9 범위 내여야 함
         if not 1 <= index_page <= 9:
-            log_error("show_page() -- index_page must be an integer between 1 - 9.")
+            log_error("show_page() : index_page must be an integer between 1 - 9.")
             raise ValueError
         self.hide_all_menu_popup()
         tp_set_page(self.tp, f"{index_page:02d}")
@@ -80,11 +81,11 @@ class UiMenu:
         """메뉴 팝업 표시. selected_menu 를 갱신하고 "001"~"020" 팝업을 띄운 뒤 버튼 피드백 갱신."""
         # 팝업 인덱스는 정수여야 함
         if not isinstance(index_popup, int):
-            log_error("show_menu_popup() -- index_popup must be an integer.")
+            log_error("show_menu_popup() : index_popup must be an integer.")
             raise ValueError
         # 팝업 인덱스는 1 ~ 20 범위 내여야 함
         if not 1 <= index_popup <= 20:
-            log_error("show_menu_popup() -- index_popup must be an integer between 1 - 20.")
+            log_error("show_menu_popup() : index_popup must be an integer between 1 - 20.")
             raise ValueError
         self.selected_menu = index_popup
         self.refresh_menu_popup_button()
@@ -102,3 +103,4 @@ class UiMenu:
         """메뉴 버튼 피드백 갱신. selected_menu 가 0 이면 전부 소등된다."""
         # 팝업 버튼 범위(11 ~ 30)에서 선택된 메뉴 버튼만 활성화
         tp_set_button_in_range(self.tp, 1, 11, 20, self.selected_menu)
+        tp_set_button(self.tp, 1, 100, self.selected_menu == 0)
