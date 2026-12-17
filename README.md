@@ -67,6 +67,15 @@ device.on("power", lambda value: print(f"전원: {value}"))  # 구독
 
 MUSE 런타임(`context.log`)이 있으면 거기로, 없으면(PC에서 개발/테스트할 때) `print`로 자동 폴백합니다. `dv/`의 거의 모든 드라이버가 `CommonLogger, EventManager`를 함께 상속해서 "로거이자 이벤트 발행자"가 됩니다.
 
+로그는 전부 `[태그] 함수() : 내용 key=value` 형식으로 나옵니다. 태그는 자동으로 붙으니 메시지에 직접 쓰지 않습니다.
+
+| 쓰는 곳 | 방법 | 태그 |
+|---|---|---|
+| 클래스 (드라이버 등) | `CommonLogger` 상속 → `self.log_info(...)` | `[클래스명]` 또는 `name` 이 있으면 `[클래스명:name]` |
+| 함수만 있는 모듈 (프로젝트 기능 파일 등) | `LOG = Logger("matrix")` → `LOG.log_info(...)` | `[matrix]` |
+
+레벨 기준 — error: 실패/예외, warn: 비정상이지만 계속 동작(잘못된 응답 무시, 미연결 전송 버림 등), info: 상태 변화/사용자 동작(연결, 전환, 저장), debug: 원시 송수신/내부 흐름. 자세한 규칙은 `lib/utility.py` 맨 위 주석에 있습니다.
+
 ### 3. tp.py — 터치패널 연동
 
 MUSE 터치패널의 채널(버튼)/레벨(슬라이더)/문자열 명령을 감싸서, `tp_add_watcher`로 눌림 이벤트를 콜백에 연결하고 `tp_set_button`/`tp_send_level`로 피드백을 내보냅니다.
@@ -107,6 +116,34 @@ tp_set_button_ss(tp_list, 1, 30, True)                              # 둘 다 �
 ### 4. network_manager — 통신 계층
 
 TCP는 자동 재연결(`tcp_client.py`), UDP는 무응답 감지 후 소켓 재생성으로 "연결 유지"를 흉내내고 connect() 없이 send()만 호출하면 1회성 전송으로 동작합니다. 전부 백그라운드 스레드 + 락으로 스레드 안전하게 짜여 있습니다.
+
+### 5. 다중 상속과 `__init__` (MRO)
+
+`class MyDevice(CommonLogger, EventManager)` 처럼 두 클래스를 같이 상속할 때 `super().__init__(...)` 이 어디로 가는지 헷갈리기 쉬워서 규칙을 정리해 둡니다.
+
+**동작 원리** — 파이썬은 상속 순서대로 줄을 세운 목록(MRO)을 만들고, `super().__init__()` 은 그 목록에서 "다음 클래스"의 `__init__` 을 찾아 호출합니다.
+
+```python
+class MyDevice(CommonLogger, EventManager): ...
+print(MyDevice.__mro__)
+# (MyDevice, CommonLogger, EventManager, object)
+```
+
+`MyDevice.__init__` 안의 `super().__init__("power")` 는 다음 순서인 `CommonLogger` 에서 `__init__` 을 찾는데, `CommonLogger` 에는 `__init__` 이 없으니 그다음인 `EventManager.__init__("power")` 가 호출됩니다. 그래서 지금 구조가 동작합니다.
+
+**규칙**
+
+1. **`CommonLogger` 에는 `__init__` 을 만들지 않습니다.** 만드는 순간 `super().__init__("power")` 가 `CommonLogger.__init__` 에서 멈추고 `EventManager` 가 초기화되지 않습니다 (`self.actions` 가 없어서 `on`/`emit` 에서 에러). 태그를 받아야 하는 로거가 필요해서 `__init__` 이 있는 `Logger` 를 별도 클래스로 만든 이유입니다.
+2. **상속 순서는 `CommonLogger, EventManager` 로 통일합니다.**
+3. **`__init__` 호출은 둘 중 아무거나 써도 됩니다.** 둘 다 같은 결과입니다.
+   ```python
+   super().__init__("power", "mute")                  # dv/ 드라이버들이 쓰는 방식
+   EventManager.__init__(self, "power", "mute")       # network_manager, mic_manager 가 쓰는 방식 (어디로 가는지 눈에 보여서 더 명확)
+   ```
+   헷갈리면 두 번째(직접 지정)를 쓰는 게 안전합니다.
+4. **`__init__` 이 있는 클래스를 셋 이상 섞어야 하면** 상속 대신 포함(composition)을 고려합니다. 예: `self.log = Logger("my_device")` 를 멤버로 두고 `self.log.log_info(...)` 로 씁니다.
+
+확인 방법 — 새 클래스를 만들고 헷갈리면 `print(클래스.__mro__)` 로 순서를 찍어 보면 됩니다.
 
 ## 빠른 사용 예시
 
@@ -238,7 +275,7 @@ debounced_emit(52)   # 100ms 안에 연달아 오면 이 마지막 호출만 실
 ## 새 장비 드라이버 추가하기
 
 1. `dv/dv_<브랜드>_<장비종류>.py` 형식으로 파일 생성
-2. `CommonLogger, EventManager`를 상속하고, 이 드라이버가 낼 이벤트 이름을 `super().__init__(...)`에 등록
+2. `CommonLogger, EventManager`를 상속하고, 이 드라이버가 낼 이벤트 이름을 `super().__init__(...)`에 등록 (`__init__` 이 어디로 가는지는 위 "다중 상속과 `__init__`" 참고)
 3. 통신은 직접 소켓을 열지 말고 `lib/network_manager`의 `TcpClient`/`UdpClient`/`MulticastGroup` 중 프로토콜에 맞는 걸 사용
 4. 주기 폴링이 필요하면 저는 `lib/scheduler.py`의 `Scheduler`를 써왔는데, 이건 그냥 제가 그렇게 써온 거라 꼭 이걸 써야 하는 건 아닙니다 — 편한 걸로 쓰세요
 5. 상태가 바뀔 때마다 `self.emit(...)` 로 발행 — 상위 UI 코드는 `.on(...)`으로만 구독하면 되게
@@ -246,6 +283,15 @@ debounced_emit(52)   # 100ms 안에 연달아 오면 이 마지막 호출만 실
 시리얼이랑 섞어 쓰거나 통신 방식이 딱 하나로 정해지지 않는 장비는(`dv_cisco_codec.py`처럼), 클래스가 직접 인터페이스를 만들지 않고 생성자에서 `dv`를 인자로 받아서 씁니다. 인터페이스(TCP든 Serial이든)는 밖에서 만들어서 넣어주고, 클래스는 `dv.send()`/`dv.receive.listen()`만 쓸 줄 알면 되는 식입니다.
 
 기존 `dv_pjlink.py`, `dv_wp412.py`(직접 TcpClient 관리), `dv_cisco_codec.py`(dv를 외부에서 주입) 같은 파일을 템플릿 삼는 게 제일 빠릅니다.
+
+## 버전
+
+`lib/__init__.py` 의 `VERSION` (YYYYMMDD) 으로 관리합니다. lib/dv 를 고치면 이 날짜를 갱신하고, 프로젝트에서는 시작 로그에 찍어 두면 현장에서 어떤 버전이 올라가 있는지 바로 알 수 있습니다.
+
+```python
+from lib import VERSION as LIB_VERSION
+LOG.log_info(f"init_main() : lib={LIB_VERSION}")
+```
 
 ## 요구 사항
 
