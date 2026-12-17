@@ -9,6 +9,7 @@ AMX MUSE는 NetLinx 대신 파이썬으로 프로그래밍하는 AMX 컨트롤�
 
 - **`lib/`** — MUSE 런타임 위에 얹는 범용 인프라. 특정 장비 브랜드와 무관하게 어떤 프로젝트에서나 재사용 가능.
 - **`dv/`** — `lib/`을 조합해서 실제 서드파티 AV 장비(프로젝터, 매트릭스, 카메라, 컨퍼런스 시스템 등)를 브랜드별 프로토콜로 제어하는 드라이버들.
+- **`modbus/`, `knx/`** — 빌딩/설비 제어용 프로토콜 클라이언트 (Modbus TCP/RTU, KNXnet/IP).
 
 MUSE 컨트롤러가 아닌 일반 PC 환경에서도 (mojo 런타임 없이) `lib/utility.py`의 `CommonLogger`가 `print`로 폴백해서, 로직 테스트 정도는 로컬에서도 돌려볼 수 있습니다.
 
@@ -40,6 +41,14 @@ lib/                    범용 인프라
     └── multicast_group.py  멀티캐스트 그룹 join/leave (AV-over-IP 상태 브로드캐스트)
 
 dv/                     실제 장비 드라이버 (브랜드/모델별 프로토콜 구현)
+
+modbus/                 Modbus 클라이언트 (외부 의존성 없음)
+├── modbus_common.py    TCP/RTU 공용 명령(코일/레지스터 읽기·쓰기), 요청 큐, 상태 캐시
+├── modbus_tcp.py       Modbus TCP 클라이언트 (ModbusTunnel)
+└── modbus_rtu.py       MUSE 내장 시리얼 포트용 Modbus RTU 클라이언트 (ModbusRtu)
+
+knx/                    KNX 클라이언트 (외부 의존성 없음)
+└── knx.py              KNXnet/IP 터널링 클라이언트 (KnxTunnel, 그룹 주소 읽기/쓰기)
 ```
 
 ## 핵심 개념
